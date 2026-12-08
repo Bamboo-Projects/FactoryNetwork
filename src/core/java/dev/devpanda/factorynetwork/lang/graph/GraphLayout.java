@@ -29,6 +29,22 @@ public final class GraphLayout {
 
     private static final Pattern LINE = Pattern.compile("// @layout (\\S+) (-?\\d+) (-?\\d+)");
 
+    /**
+     * A frame around boxes that belong together, with a title — what
+     * Blueprints call a comment box. Kept the same way as the positions.
+     */
+    public static final String FRAME = "// @frame ";
+
+    private static final Pattern FRAME_LINE =
+            Pattern.compile("// @frame (-?\\d+) (-?\\d+) (\\d+) (\\d+) ?(.*)");
+
+    public record Frame(int x, int y, int width, int height, String title) {
+
+        public boolean contains(int px, int py) {
+            return px >= x && px < x + width && py >= y && py < y + height;
+        }
+    }
+
     /** Sizes for placing nodes the user has not placed; the client draws its own. */
     public static final int NODE_WIDTH = 140;
     public static final int HEADER = 14;
@@ -117,10 +133,39 @@ public final class GraphLayout {
         return text.toString();
     }
 
-    /** All layout lines of a source, for replacing them. */
+    /** All layout lines of a source, positions and frames, for replacing them. */
     public static List<Comments.Comment> lines(String source) {
         return Comments.of(source).stream()
-                .filter(comment -> LINE.matcher(comment.text()).matches())
+                .filter(comment -> LINE.matcher(comment.text()).matches()
+                        || FRAME_LINE.matcher(comment.text()).matches())
                 .toList();
+    }
+
+    /** The frames the text remembers, in the order they stand. */
+    public static List<Frame> frames(String source) {
+        List<Frame> frames = new java.util.ArrayList<>();
+        for (Comments.Comment comment : Comments.of(source)) {
+            Matcher matcher = FRAME_LINE.matcher(comment.text());
+            if (matcher.matches()) {
+                frames.add(new Frame(Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)),
+                        Integer.parseInt(matcher.group(3)), Integer.parseInt(matcher.group(4)),
+                        matcher.group(5).strip()));
+            }
+        }
+        return frames;
+    }
+
+    /** The lines of these frames. */
+    public static String writeFrames(List<Frame> frames) {
+        StringBuilder text = new StringBuilder();
+        for (Frame frame : frames) {
+            text.append(FRAME).append(frame.x()).append(' ').append(frame.y()).append(' ')
+                    .append(frame.width()).append(' ').append(frame.height());
+            if (!frame.title().isBlank()) {
+                text.append(' ').append(frame.title().strip());
+            }
+            text.append('\n');
+        }
+        return text.toString();
     }
 }

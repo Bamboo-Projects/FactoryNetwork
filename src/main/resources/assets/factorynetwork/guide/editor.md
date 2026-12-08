@@ -19,6 +19,55 @@ aber mit Dateibaum links und Platz zum Arbeiten.
 
 Beide bearbeiten denselben Entwurf. Was du im einen tippst, steht im anderen.
 
+## Nodes statt Text
+
+Im großen Fenster stehen oben **Text** und **Nodes**. Beides zeigt dieselbe
+Datei: was du in den Nodes änderst, steht danach genau so im Text, und
+Strg+Z nimmt es zurück wie einen getippten Buchstaben. Gespeichert wird nur
+der Text — Disketten, Share und das laufende Programm merken nichts davon.
+
+**Die Fabrik.** Jeder Worker, jede Gruppe, jeder Vorrat, jedes Rezept und
+jede Anzeige ist ein Kasten, dazu jedes Gerät im Netz.
+
+- **Kabel ziehen:** von „raus" eines Geräts auf „von" eines Workers, von
+  „nach" eines Workers auf „rein" eines Geräts. Genauso Gruppenmitglieder,
+  Ereignis-Geräte und die Maschine eines Rezepts.
+- **Rechtsklick auf ein Kabel** nimmt es weg.
+- **Klick auf einen Wert** öffnet ein Feld; Enter schreibt ihn hinein. Ein
+  Item aus JEI landet im offenen Feld.
+- **Rechtsklick auf einen Kasten:** Felder hinzufügen, umbenennen (in allen
+  Dateien), löschen. **Entf** löscht den gewählten Kasten.
+- **Rechtsklick auf die Fläche:** ein neuer Kasten, oder ein **Rahmen** um
+  zusammengehörige Kästen. Wer den Rahmen zieht, nimmt seine Kästen mit;
+  die Ecke unten rechts ändert die Größe, ein Doppelklick auf den Titel
+  benennt ihn.
+- **Strg+F** sucht einen Kasten, die Karte unten rechts zeigt die ganze
+  Fläche.
+
+Wo ein Kasten steht, merkt sich die Datei in Zeilen ganz unten:
+`// @layout …` und `// @frame …`. Das sind Kommentare — das Programm
+liest sie nicht, aber sie reisen mit, wohin die Datei reist.
+
+**Der Ablauf.** Ein Doppelklick auf eine Funktion oder einen
+Ereignis-Block öffnet, was darin geschieht. Die Anweisungen stehen von oben
+nach unten, wie sie laufen; ein Wenn oder eine Schleife öffnet ihre Blöcke
+eingerückt darunter. Was gerechnet wird, steht rechts als eigene Kästen,
+mit Kabeln in die Zeile, die es braucht. Einfache Werte stehen direkt in
+der Zeile.
+
+- **Klick** auf einen Wert, einen Rechen-Kasten oder eine einfache
+  Anweisung: tippen.
+- **Rechtsklick auf eine Zeile:** mit ihr rechnen — „… + 1", „… < 1",
+  „storage.count( … )" und mehr.
+- **Rechtsklick auf eine Anweisung:** darüber oder darunter einfügen,
+  verschieben, löschen, Haltepunkt setzen.
+- Ein leerer Block zeigt ein **+**: dort kommt die erste Anweisung hinein.
+
+Kabel kreuz und quer wie in anderen Node-Editoren gibt es im Ablauf nicht:
+Manifold hat kein `goto`, und ein Ablauf, der keinen Text hätte, ließe sich
+nicht speichern. Was der Compiler bemängelt, färbt den Rahmen des Kastens;
+die Maus darüber zeigt die Meldung.
+
 ## Der Entwurf und das, was läuft
 
 **Ein Tippfehler hält die Fabrik nicht an.** Was im Editor steht, ist ein

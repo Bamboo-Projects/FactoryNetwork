@@ -115,6 +115,17 @@ public class NodeCanvas {
     private double menuSurfaceX;
     private double menuSurfaceY;
 
+    /** Frames around boxes that belong together, from the layout block. */
+    private List<GraphLayout.Frame> frames = new ArrayList<>();
+    /** A frame being moved (-1 for none), and whether by its corner. */
+    private int frameDragging = -1;
+    private boolean frameResizing;
+    /** The boxes inside the frame being moved: they move with it. */
+    private final List<String> frameCarries = new ArrayList<>();
+
+    /** The compiler's messages for this file, to mark the boxes they are about. */
+    private List<dev.devpanda.factorynetwork.lang.Diagnostic> problems = List.of();
+
     /** A short note at the bottom of the surface, for a wire that cannot be. */
     private Component note;
     private long noteUntil;
@@ -144,6 +155,7 @@ public class NodeCanvas {
         graph = FactoryGraph.of(program, text, devices);
         Map<String, GraphLayout.Point> remembered = GraphLayout.read(text);
         pinned.addAll(remembered.keySet());
+        frames = new ArrayList<>(GraphLayout.frames(text));
         for (Map.Entry<String, double[]> entry : positions.entrySet()) {
             remembered.put(entry.getKey(), new GraphLayout.Point(
                     (int) Math.round(entry.getValue()[0]), (int) Math.round(entry.getValue()[1])));
@@ -226,7 +238,27 @@ public class NodeCanvas {
                 kept.put(key, new GraphLayout.Point((int) Math.round(at[0]), (int) Math.round(at[1])));
             }
         }
-        apply(GraphEdit.writeLayout(text, kept));
+        apply(GraphEdit.writeLayout(text, kept, frames));
+    }
+
+    public void setProblems(List<dev.devpanda.factorynetwork.lang.Diagnostic> problems) {
+        this.problems = problems;
+    }
+
+    /** The first message about this box, errors before warnings, or null. */
+    private dev.devpanda.factorynetwork.lang.Diagnostic problemOf(FactoryGraph.Node node) {
+        if (node.span() == null) {
+            return null;
+        }
+        dev.devpanda.factorynetwork.lang.Diagnostic found = null;
+        for (dev.devpanda.factorynetwork.lang.Diagnostic problem : problems) {
+            int at = problem.span().start();
+            if (at >= node.span().start() && at < node.span().end()
+                    && (found == null || problem.isError() && !found.isError())) {
+                found = problem;
+            }
+        }
+        return found;
     }
 
     private void say(String key) {
@@ -533,6 +565,9 @@ public class NodeCanvas {
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) (x + panX), (float) (y + panY));
         graphics.pose().scale(scale(), scale());
+        for (int i = 0; i < frames.size(); i++) {
+            drawFrame(graphics, i);
+        }
         FactoryGraph.Wire hoveredWire = menu == null && wiringFrom == null && dragging == null
                 && inside(mouseX, mouseY) && nodeAt(toSurfaceX(mouseX), toSurfaceY(mouseY)) == null
                 ? wireAt(toSurfaceX(mouseX), toSurfaceY(mouseY)) : null;
@@ -595,7 +630,9 @@ public class NodeCanvas {
         int colour = colourOf(node.kind());
         boolean hit = query != null && !query.isEmpty()
                 && node.title().toLowerCase(Locale.ROOT).contains(query.toString().toLowerCase(Locale.ROOT));
-        int frame = hit || node.key().equals(selected) ? TerminalScreen.ACCENT : 0xFF080A09;
+        dev.devpanda.factorynetwork.lang.Diagnostic problem = problemOf(node);
+        int frame = hit || node.key().equals(selected) ? TerminalScreen.ACCENT
+                : problem == null ? 0xFF080A09 : problem.isError() ? TerminalScreen.BAD : TerminalScreen.WARN;
         graphics.fill(left - 1, top - 1, left + nodeWidth + 1, bottom + 1, frame);
         graphics.fill(left, top, left + nodeWidth, bottom, 0xFF1E2522);
         graphics.fill(left, top, left + nodeWidth, top + HEADER, colour);
@@ -640,6 +677,42 @@ public class NodeCanvas {
             }
             line += ROW;
         }
+    }
+
+    private void drawFrame(GuiGraphicsExtractor graphics, int index) {
+        GraphLayout.Frame frame = frames.get(index);
+        int left = frame.x();
+        int top = frame.y();
+        int right = left + frame.width();
+        int bottom = top + frame.height();
+        graphics.fill(left, top, right, bottom, 0x30A8C8B0);
+        CodeScreen.outline(graphics, left, top, right, bottom, 0x8090A898);
+        graphics.fill(left, top, right, top + 12, 0x60506A5C);
+        if (("frame:" + index).equals(editingNode)) {
+            drawInput(graphics, left + 2, top + 1, frame.width() - 4);
+        } else {
+            graphics.text(font, font.plainSubstrByWidth(frame.title().isEmpty()
+                    ? Component.translatable("screen.factorynetwork.nodes.frame.untitled").getString()
+                    : frame.title(), frame.width() - 8), left + 4, top + 2, TerminalScreen.TEXT, false);
+        }
+        // The corner that resizes it.
+        graphics.fill(right - 6, bottom - 6, right, bottom, 0x8090A898);
+    }
+
+    /** The frame whose title bar or corner is here: its index, or -1. */
+    private int frameAt(double sx, double sy, boolean corner) {
+        for (int i = frames.size() - 1; i >= 0; i--) {
+            GraphLayout.Frame frame = frames.get(i);
+            int right = frame.x() + frame.width();
+            int bottom = frame.y() + frame.height();
+            boolean hit = corner
+                    ? sx >= right - 8 && sx < right && sy >= bottom - 8 && sy < bottom
+                    : sx >= frame.x() && sx < right && sy >= frame.y() && sy < frame.y() + 12;
+            if (hit) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** The field one types into, with the end of the text in view. */
@@ -751,6 +824,11 @@ public class NodeCanvas {
             }
             return;
         }
+        dev.devpanda.factorynetwork.lang.Diagnostic problem = problemOf(node);
+        if (problem != null) {
+            graphics.setTooltipForNextFrame(Component.literal(problem.message()), mouseX, mouseY);
+            return;
+        }
         int row = rowAt(node, surfaceY);
         String key = row >= 0 && node.rows().get(row).edit() != null
                 ? "screen.factorynetwork.nodes.row.hint"
@@ -789,6 +867,37 @@ public class NodeCanvas {
         }
         if (button != 0) {
             panning = true;
+            return true;
+        }
+        int corner = frameAt(surfaceX, surfaceY, true);
+        int bar = corner >= 0 ? -1 : frameAt(surfaceX, surfaceY, false);
+        if ((corner >= 0 || bar >= 0) && nodeAt(surfaceX, surfaceY) == null) {
+            int index = corner >= 0 ? corner : bar;
+            long now = System.currentTimeMillis();
+            if (bar >= 0 && ("frame:" + bar).equals(lastClicked) && now - lastClick < 350) {
+                lastClicked = null;
+                editingNode = "frame:" + bar;
+                editingRow = -2;
+                editingText = new StringBuilder(frames.get(bar).title());
+                return true;
+            }
+            lastClicked = "frame:" + index;
+            lastClick = now;
+            frameDragging = index;
+            frameResizing = corner >= 0;
+            moved = false;
+            GraphLayout.Frame frame = frames.get(index);
+            grabX = surfaceX - (frameResizing ? frame.width() : frame.x());
+            grabY = surfaceY - (frameResizing ? frame.height() : frame.y());
+            frameCarries.clear();
+            if (!frameResizing) {
+                for (FactoryGraph.Node node : graph.nodes()) {
+                    double[] at = positions.get(node.key());
+                    if (frame.contains((int) at[0], (int) at[1])) {
+                        frameCarries.add(node.key());
+                    }
+                }
+            }
             return true;
         }
         String[] output = pinAt(surfaceX, surfaceY, true);
@@ -841,6 +950,20 @@ public class NodeCanvas {
         menuSurfaceY = surfaceY;
         List<ContextMenu.Entry> entries = new ArrayList<>();
         FactoryGraph.Node node = nodeAt(surfaceX, surfaceY);
+        int bar = node == null ? frameAt(surfaceX, surfaceY, false) : -1;
+        if (bar >= 0) {
+            entries.add(new ContextMenu.Entry("screen.factorynetwork.nodes.menu.rename", true, () -> {
+                editingNode = "frame:" + bar;
+                editingRow = -2;
+                editingText = new StringBuilder(frames.get(bar).title());
+            }));
+            entries.add(new ContextMenu.Entry("screen.factorynetwork.nodes.menu.delete", true, () -> {
+                frames.remove(bar);
+                saveLayout(source);
+            }));
+            menu = new ContextMenu(font, (int) mouseX, (int) mouseY, entries);
+            return;
+        }
         if (node != null) {
             selected = node.key();
             if (node.declaration() instanceof Decl.Fn || node.declaration() instanceof Decl.On) {
@@ -885,6 +1008,11 @@ public class NodeCanvas {
                     entries.add(new ContextMenu.Entry("screen.factorynetwork.nodes.new."
                             + kind.name().toLowerCase(Locale.ROOT), true, () -> create(kind)));
                 }
+                entries.add(new ContextMenu.Entry("screen.factorynetwork.nodes.new.frame", true, () -> {
+                    frames.add(new GraphLayout.Frame((int) Math.round(menuSurfaceX), (int) Math.round(menuSurfaceY),
+                            240, 140, ""));
+                    saveLayout(source);
+                }));
             }
         }
         if (!entries.isEmpty()) {
@@ -893,6 +1021,29 @@ public class NodeCanvas {
     }
 
     public boolean mouseDragged(double mouseX, double mouseY, int button) {
+        if (frameDragging >= 0) {
+            GraphLayout.Frame frame = frames.get(frameDragging);
+            double sx = toSurfaceX(mouseX) - grabX;
+            double sy = toSurfaceY(mouseY) - grabY;
+            if (frameResizing) {
+                frames.set(frameDragging, new GraphLayout.Frame(frame.x(), frame.y(),
+                        (int) Math.max(60, Math.round(sx)), (int) Math.max(30, Math.round(sy)), frame.title()));
+            } else {
+                int dx = (int) Math.round(sx) - frame.x();
+                int dy = (int) Math.round(sy) - frame.y();
+                frames.set(frameDragging, new GraphLayout.Frame(frame.x() + dx, frame.y() + dy,
+                        frame.width(), frame.height(), frame.title()));
+                for (String key : frameCarries) {
+                    double[] at = positions.get(key);
+                    if (at != null) {
+                        at[0] += dx;
+                        at[1] += dy;
+                    }
+                }
+            }
+            moved = true;
+            return true;
+        }
         if (wiringFrom != null) {
             wiringX = toSurfaceX(mouseX);
             wiringY = toSurfaceY(mouseY);
@@ -920,6 +1071,15 @@ public class NodeCanvas {
     }
 
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (frameDragging >= 0) {
+            frameDragging = -1;
+            if (moved) {
+                // What moved with the frame keeps its new place.
+                pinned.addAll(frameCarries);
+                saveLayout(source);
+            }
+            return true;
+        }
         if (wiringFrom != null) {
             String[] input = pinAt(toSurfaceX(mouseX), toSurfaceY(mouseY), false);
             FactoryGraph.Node from = graph.node(wiringFrom);
@@ -972,9 +1132,27 @@ public class NodeCanvas {
         return editingNode != null;
     }
 
+    /** Text from outside — an item from JEI — into the field being typed. */
+    public void typeIn(String text) {
+        if (editingText != null && editingNode != null) {
+            editingText.append(text);
+        }
+    }
+
     /** What was typed, into the text: a value where it stood, or a new name everywhere. */
     private void commitEditing() {
         if (editingNode == null) {
+            return;
+        }
+        if (editingNode.startsWith("frame:")) {
+            int index = Integer.parseInt(editingNode.substring("frame:".length()));
+            editingNode = null;
+            if (index < frames.size()) {
+                GraphLayout.Frame frame = frames.get(index);
+                frames.set(index, new GraphLayout.Frame(frame.x(), frame.y(), frame.width(), frame.height(),
+                        editingText.toString().strip()));
+                saveLayout(source);
+            }
             return;
         }
         FactoryGraph.Node node = graph.node(editingNode);

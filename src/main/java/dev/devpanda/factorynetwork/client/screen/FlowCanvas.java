@@ -47,6 +47,9 @@ public class FlowCanvas {
 
         /** Back to the factory level. */
         void back();
+
+        /** The name of the open file, for breakpoints. */
+        String file();
     }
 
     private static final float[] ZOOMS = {0.5F, 1.0F, 1.5F};
@@ -112,6 +115,9 @@ public class FlowCanvas {
     private StringBuilder editingText;
 
     private ContextMenu menu;
+
+    /** The compiler's messages for this file, to mark the nodes they are about. */
+    private List<dev.devpanda.factorynetwork.lang.Diagnostic> problems = List.of();
 
     public FlowCanvas(Font font, int x, int y, int width, int height, Host host) {
         this.font = font;
@@ -188,6 +194,27 @@ public class FlowCanvas {
 
     private Block body() {
         return declaration instanceof Decl.Fn fn ? fn.body() : ((Decl.On) declaration).body();
+    }
+
+    public void setProblems(List<dev.devpanda.factorynetwork.lang.Diagnostic> problems) {
+        this.problems = problems;
+    }
+
+    /** The first message inside this span, errors first, or null. */
+    private dev.devpanda.factorynetwork.lang.Diagnostic problemIn(Span span) {
+        dev.devpanda.factorynetwork.lang.Diagnostic found = null;
+        for (dev.devpanda.factorynetwork.lang.Diagnostic problem : problems) {
+            int at = problem.span().start();
+            if (at >= span.start() && at < span.end() && (found == null || problem.isError() && !found.isError())) {
+                found = problem;
+            }
+        }
+        return found;
+    }
+
+    /** A breakpoint goes by line, as in the text editor. */
+    private boolean hasBreakpoint(FlowGraph.StmtNode node) {
+        return dev.devpanda.factorynetwork.client.ClientBreakpoints.has(host.file(), node.span().line());
     }
 
     // ---- Layout -----------------------------------------------------------
@@ -483,9 +510,17 @@ public class FlowCanvas {
             case "invalid" -> 0xFF7A2020;
             default -> 0xFF2E5A3C;
         };
-        graphics.fill(left - 1, top - 1, right + 1, bottom + 1, 0xFF080A09);
+        // A message about this statement colours its frame, and only its own:
+        // one inside a block belongs to the statement in the block.
+        dev.devpanda.factorynetwork.lang.Diagnostic problem = node.blocks().isEmpty()
+                ? problemIn(node.span()) : null;
+        int frame = problem == null ? 0xFF080A09 : problem.isError() ? TerminalScreen.BAD : TerminalScreen.WARN;
+        graphics.fill(left - 1, top - 1, right + 1, bottom + 1, frame);
         graphics.fill(left, top, right, bottom, 0xFF1E2522);
         graphics.fill(left, top, right, top + HEADER, colour);
+        if (hasBreakpoint(node)) {
+            graphics.fill(right - 9, top + 3, right - 3, top + 9, 0xFFE05C5C);
+        }
         // Flow in at the top, flow on at the bottom.
         graphics.fill(left + 4, top - 2, left + 9, top + 1, 0xFFE0E6E2);
         if (!"return".equals(node.kind()) && !"break".equals(node.kind()) && !"continue".equals(node.kind())) {
@@ -576,11 +611,29 @@ public class FlowCanvas {
             return;
         }
         int id = nodeAt(sx, sy);
-        if (id >= 0) {
-            graphics.setTooltipForNextFrame(Component.translatable(statement(id) != null
-                    ? "screen.factorynetwork.flow.statement.hint" : "screen.factorynetwork.flow.expression.hint"),
-                    mouseX, mouseY);
+        if (id < 0) {
+            return;
         }
+        FlowGraph.StmtNode node = statement(id);
+        Span span = node != null ? node.span() : expression(id).span();
+        dev.devpanda.factorynetwork.lang.Diagnostic problem = node == null || node.blocks().isEmpty()
+                ? problemIn(span) : null;
+        List<Component> lines = new ArrayList<>();
+        if (problem != null) {
+            lines.add(Component.literal(problem.message()));
+        }
+        // What an expression is right now, asked of the network the way the
+        // text editor asks when one hovers it.
+        if (node == null) {
+            String value = dev.devpanda.factorynetwork.client.LiveValues.hovering(
+                    source.substring(span.start(), span.end()));
+            if (value != null) {
+                lines.add(Component.translatable("screen.factorynetwork.flow.live", value));
+            }
+        }
+        lines.add(Component.translatable(node != null
+                ? "screen.factorynetwork.flow.statement.hint" : "screen.factorynetwork.flow.expression.hint"));
+        graphics.setTooltipForNextFrame(font, lines, java.util.Optional.empty(), mouseX, mouseY);
     }
 
     // ---- Words ------------------------------------------------------------
@@ -650,7 +703,13 @@ public class FlowCanvas {
         }
         FlowGraph.StmtNode node = statement(id);
         if (button == 1) {
-            if (node != null) {
+            double rowTop = positions.get(id)[1];
+            int row = (int) Math.floor((sy - rowTop - HEADER) / ROW);
+            List<FlowGraph.Input> rowInputs = node != null ? node.inputs() : expression(id).inputs();
+            if (sy >= rowTop + HEADER && row >= 0 && row < rowInputs.size()
+                    && rowInputs.get(row).span() != null) {
+                mathMenu(mouseX, mouseY, rowInputs.get(row));
+            } else if (node != null) {
                 statementMenu(mouseX, mouseY, node);
             }
             return true;
@@ -699,11 +758,67 @@ public class FlowCanvas {
         entries.add(new ContextMenu.Entry("screen.factorynetwork.flow.menu.down",
                 realBlock && at >= 0 && at < siblings.size() - 1,
                 () -> host.apply(GraphEdit.swap(source, node.statement(), siblings.get(at + 1)))));
+        entries.add(new ContextMenu.Entry("screen.factorynetwork.flow.menu.breakpoint", true,
+                () -> dev.devpanda.factorynetwork.client.ClientBreakpoints.toggle(host.file(), node.span().line())));
         entries.add(new ContextMenu.Entry("screen.factorynetwork.nodes.menu.text", true,
                 () -> host.openInText(node.span())));
         entries.add(new ContextMenu.Entry("screen.factorynetwork.nodes.menu.delete", realBlock,
                 () -> host.apply(GraphEdit.removeStatement(source, node.statement()))));
         menu = new ContextMenu(font, (int) mouseX, (int) mouseY, entries);
+    }
+
+    /**
+     * Computing with the mouse: the value of an input becomes one side of an
+     * operator, the argument of a count, the opposite of itself. The printer
+     * sets the parentheses, so the meaning is what the menu said.
+     */
+    private void mathMenu(double mouseX, double mouseY, FlowGraph.Input input) {
+        Span span = input.span();
+        dev.devpanda.factorynetwork.lang.ast.Expr value = GraphEdit.expression(
+                source.substring(span.start(), span.end()));
+        if (value == null) {
+            return;
+        }
+        List<ContextMenu.Entry> entries = new ArrayList<>();
+        dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op[] ops = {
+                dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.ADD,
+                dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.SUB,
+                dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.MUL,
+                dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.DIV,
+                dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.LT,
+                dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.GT,
+                dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.EQ,
+                dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.AND,
+                dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.OR};
+        for (dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op op : ops) {
+            boolean logical = op == dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.AND
+                    || op == dev.devpanda.factorynetwork.lang.ast.Expr.Binary.Op.OR;
+            dev.devpanda.factorynetwork.lang.ast.Expr other = logical
+                    ? new dev.devpanda.factorynetwork.lang.ast.Expr.BoolLit(true, null)
+                    : new dev.devpanda.factorynetwork.lang.ast.Expr.IntLit(1, null);
+            entries.add(new ContextMenu.Entry("… " + op.written() + " " + (logical ? "true" : "1"), true,
+                    () -> replaceWith(span, new dev.devpanda.factorynetwork.lang.ast.Expr.Binary(op, value, other, null))));
+        }
+        entries.add(new ContextMenu.Entry("!( … )", true, () -> replaceWith(span,
+                new dev.devpanda.factorynetwork.lang.ast.Expr.Unary(
+                        dev.devpanda.factorynetwork.lang.ast.Expr.Unary.Op.NOT, value, null))));
+        entries.add(new ContextMenu.Entry("storage.count( … )", true, () -> replaceWith(span,
+                new dev.devpanda.factorynetwork.lang.ast.Expr.Call(
+                        new dev.devpanda.factorynetwork.lang.ast.Expr.Member(
+                                new dev.devpanda.factorynetwork.lang.ast.Expr.Builtin(
+                                        dev.devpanda.factorynetwork.lang.ast.Expr.Builtin.Kind.STORAGE, null),
+                                "count", null),
+                        List.of(new dev.devpanda.factorynetwork.lang.ast.Expr.Argument(null, value, null)), null))));
+        entries.add(new ContextMenu.Entry("log( … )", true, () -> replaceWith(span,
+                new dev.devpanda.factorynetwork.lang.ast.Expr.Call(
+                        new dev.devpanda.factorynetwork.lang.ast.Expr.Name("log", null),
+                        List.of(new dev.devpanda.factorynetwork.lang.ast.Expr.Argument(null, value, null)), null))));
+        menu = new ContextMenu(font, (int) mouseX, (int) mouseY, entries);
+    }
+
+    private void replaceWith(Span span, dev.devpanda.factorynetwork.lang.ast.Expr expression) {
+        host.apply(GraphEdit.setValue(source, span,
+                dev.devpanda.factorynetwork.lang.print.ManifoldPrinter.print(expression)));
     }
 
     /** An {@code else if} hangs in a block the text does not have; it cannot move inside it. */
@@ -769,6 +884,13 @@ public class FlowCanvas {
 
     public boolean isEditing() {
         return editing != null;
+    }
+
+    /** Text from outside — an item from JEI — into the field being typed. */
+    public void typeIn(String text) {
+        if (editing != null) {
+            editingText.append(text);
+        }
     }
 
     private void commit() {

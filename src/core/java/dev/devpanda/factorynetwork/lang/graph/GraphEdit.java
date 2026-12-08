@@ -317,6 +317,12 @@ public final class GraphEdit {
 
     /** The layout block replaced: old lines out, the new block at the end. */
     public static String writeLayout(String source, Map<String, GraphLayout.Point> positions) {
+        return writeLayout(source, positions, GraphLayout.frames(nfc(source)));
+    }
+
+    /** The layout block with these positions and these frames. */
+    public static String writeLayout(String source, Map<String, GraphLayout.Point> positions,
+                                     List<GraphLayout.Frame> frames) {
         String src = nfc(source);
         StringBuilder kept = new StringBuilder();
         int at = 0;
@@ -330,7 +336,7 @@ public final class GraphEdit {
         }
         kept.append(src.substring(at));
         String body = kept.toString().stripTrailing();
-        String block = GraphLayout.write(positions);
+        String block = GraphLayout.writeFrames(frames) + GraphLayout.write(positions);
         return block.isEmpty() ? body + "\n" : body + "\n\n" + block;
     }
 

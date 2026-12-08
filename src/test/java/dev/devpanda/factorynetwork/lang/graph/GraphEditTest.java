@@ -195,6 +195,19 @@ class GraphEditTest {
     }
 
     @Test
+    @DisplayName("Frames are kept in the layout block and read back the same")
+    void frames() {
+        List<GraphLayout.Frame> frames = List.of(new GraphLayout.Frame(-10, 20, 300, 120, "Erz-Strecke"));
+        String out = GraphEdit.writeLayout(SOURCE, GraphLayout.read(SOURCE), frames);
+        assertEquals(frames, GraphLayout.frames(out));
+        assertEquals(GraphLayout.read(SOURCE), GraphLayout.read(out));
+        // Writing positions alone keeps the frames.
+        String again = GraphEdit.writeLayout(out, GraphLayout.read(out));
+        assertEquals(frames, GraphLayout.frames(again));
+        program(again);
+    }
+
+    @Test
     @DisplayName("Network devices nobody names yet still get a box")
     void networkDevices() {
         FactoryGraph graph = FactoryGraph.of(program(SOURCE), SOURCE, List.of("truhe_neu"));

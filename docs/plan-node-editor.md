@@ -1,7 +1,8 @@
 # Plan: Node-Editor im eingebauten Editor
 
-**Stand 08.12.2026, Entwurf.** Noch kein Code. Entschieden ist: Nodes direkt,
-ohne CEF, im eingebauten Editor. Text bleibt das Speicherformat.
+**Stand 08.12.2026: gebaut.** M0 bis M4 sind umgesetzt, Nodes direkt, ohne
+CEF, im eingebauten Editor. Text bleibt das Speicherformat. Abweichungen vom
+Entwurf stehen in §10.
 
 **Vorgaben von Florian (08.12.):**
 
@@ -221,3 +222,21 @@ bleiben byte-gleich.
    ausdrücklich entschieden.)
 2. **Eine Fläche pro Datei, ohne Größenlimit** (Vorgabe 08.12.). Wer
    aufteilen will, nimmt weitere Dateien; der Graph zwingt nicht dazu.
+
+## 10. Wie es gebaut wurde
+
+- **Ablauf von oben nach unten**, nicht von links nach rechts wie in
+  Blueprints. Die Anweisungen stehen in der Reihenfolge des Textes, Blöcke
+  eingerückt darunter; Rechen-Knoten stehen rechts neben der Zeile, die sie
+  füttern. So bleibt der Ablauf auch bei tiefen Verschachtelungen lesbar,
+  und Knoten und Blöcke kommen sich nicht in die Quere.
+- **Positionen nur auf der Fabrik-Ebene.** Der Ablauf ordnet sich immer
+  selbst an, wie geplant.
+- **Neue Rechen-Knoten** entstehen durch Tippen oder über das Rechen-Menü
+  einer Zeile („… + 1", „storage.count( … )"), nicht durch ein Kabel ins
+  Leere. Ein freies Kabel bräuchte eine Stelle im Text, an der es endet;
+  die gibt es erst, wenn feststeht, was es wird.
+- **Rahmen** stehen wie Positionen im Layout-Block: `// @frame x y b h Titel`.
+- **Live-Werte** erscheinen beim Darüberfahren über einem Rechen-Knoten,
+  **Haltepunkte** setzt das Menü einer Anweisung; beide sind dieselben wie
+  im Text-Editor.

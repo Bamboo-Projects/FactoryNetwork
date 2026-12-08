@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -281,11 +282,18 @@ final class ControlBridge {
         client.screen.mouseMoved(fromX, fromY);
         Class<?>[] types = {long.class, MouseButtonInfo.class, int.class};
         invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(), new MouseButtonInfo(button, 0), 1);
+        double lastX = fromX;
+        double lastY = fromY;
         for (int step = 1; step <= 10; step++) {
-            move(fromX + (toX - fromX) * step / 10, fromY + (toY - fromY) * step / 10);
-            // The handler hands on a drag only once per frame; without this
-            // it sees the start and the end and nothing between.
-            invoke(client.mouseHandler, "handleAccumulatedMovement", new Class<?>[0]);
+            double x = fromX + (toX - fromX) * step / 10;
+            double y = fromY + (toY - fromY) * step / 10;
+            move(x, y);
+            // The handler collects movement only while the window has focus,
+            // and a hidden test client never has: hand the drag on directly.
+            client.screen.mouseDragged(new MouseButtonEvent(x, y, new MouseButtonInfo(button, 0)),
+                    x - lastX, y - lastY);
+            lastX = x;
+            lastY = y;
         }
         invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(), new MouseButtonInfo(button, 0), 0);
         return "ok";

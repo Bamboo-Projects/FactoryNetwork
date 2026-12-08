@@ -149,7 +149,16 @@ public class CodeScreen extends Screen {
     private Project project;
     private String open;
     /** Text from outside the editor, at its cursor; see EditorInsert. */
-    private final java.util.function.Consumer<String> inserter = text -> editor.insertAtCursor(text);
+    private final java.util.function.Consumer<String> inserter = text -> {
+        // In the node view an item from JEI goes into the field being typed.
+        if (nodes && flowOpen && flow.isEditing()) {
+            flow.typeIn(text);
+        } else if (nodes && !flowOpen && canvas.isEditing()) {
+            canvas.typeIn(text);
+        } else {
+            editor.insertAtCursor(text);
+        }
+    };
     private List<Diagnostic> problems = List.of();
     private List<Diagnostic> openProblems = List.of();
     private String status = "";
@@ -223,6 +232,11 @@ public class CodeScreen extends Screen {
                     @Override
                     public void openInText(dev.devpanda.factorynetwork.lang.Span span) {
                         CodeScreen.this.openInText(span);
+                    }
+
+                    @Override
+                    public String file() {
+                        return open;
                     }
 
                     @Override
@@ -340,6 +354,12 @@ public class CodeScreen extends Screen {
                 .filter(problem -> problem.file().equals(open))
                 .toList();
         panel.setProblems(problems);
+        if (canvas != null) {
+            canvas.setProblems(openProblems);
+        }
+        if (flow != null) {
+            flow.setProblems(openProblems);
+        }
         if (problems.isEmpty()) {
             status = Component.translatable("screen.factorynetwork.terminal.ok").getString();
             statusColour = TerminalScreen.TEXT_FAINT;
