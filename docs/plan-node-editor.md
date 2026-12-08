@@ -3,6 +3,12 @@
 **Stand 08.12.2026, Entwurf.** Noch kein Code. Entschieden ist: Nodes direkt,
 ohne CEF, im eingebauten Editor. Text bleibt das Speicherformat.
 
+**Vorgaben von Florian (08.12.):**
+
+- **Alles, was im Code geht, geht auch im Graph.** Der Graph deckt die ganze
+  Sprache ab, nicht nur einen Einsteiger-Ausschnitt.
+- **Eine Datei darf beliebig groß werden.** Kein Limit an Knoten pro Fläche.
+
 ## 1. Ziel
 
 Wer nicht programmiert, soll eine Fabrik bauen können, ohne Manifold zu
@@ -106,13 +112,21 @@ und quer hätte keinen Text. Deshalb erzwingt der Editor:
 
 Das fühlt sich wie Blueprints an, verhindert aber nur, was keinen Text hätte.
 
-## 4. Was der Graph nicht kennt
+## 4. Volle Abdeckung
 
-Alles, was der Graph nicht darstellen kann, wird ein **Code-Knoten**: ein
-Kasten mit dem Originaltext, der sich als Text bearbeiten lässt. Dazu gehören
-`Decl.Invalid`, `Stmt.Invalid`, `multiblock` am Anfang und alles, was später
-neu in die Sprache kommt. So geht beim Umschalten nie etwas verloren, und der
-Graph muss nicht jedes Sprachmittel ab Tag eins können.
+Jedes Sprachmittel bekommt einen Knoten: jede Deklaration in `Decl`, jede
+Anweisung in `Stmt`, jeder Ausdruck in `Expr`, also auch `multiblock`,
+`filter`-Vorlagen, Auswahlen mit `except` und Bedingungen, Bereiche,
+`await … where … timeout … else`, Lambdas und benannte Argumente.
+
+**Absicherung:** Ein Test geht über alle `Decl`-, `Stmt`- und `Expr`-Arten
+(sie sind `sealed`) und schlägt fehl, wenn eine davon keinen Knoten hat. Wer
+die Sprache erweitert, kann den Graph so nicht vergessen.
+
+**Code-Knoten** gibt es nur noch für Text, der gerade nicht parst
+(`Decl.Invalid`, `Stmt.Invalid`), etwa mitten im Tippen. Er zeigt den
+Originaltext und lässt sich als Text bearbeiten. Damit geht beim Umschalten
+nie etwas verloren.
 
 ## 5. Wo die Knoten stehen
 
@@ -161,18 +175,29 @@ Fehlt eine Position, ordnet der Editor den Knoten selbst an.
 - **Zeichnen:** Kästen und Text wie im Terminal-Stil, Kabel als Bézier-Kurve
   aus kurzen Rechtecken. Was außerhalb der Sicht liegt, wird nicht gezeichnet.
 
+**Für große Dateien:**
+
+- **Übersichtskarte** in einer Ecke, Klick springt hin.
+- **Suche** nach Knotennamen, springt zum Treffer.
+- **Kommentar-Rahmen** um zusammengehörige Knoten, wie die Comment-Boxen
+  in Blueprints. Sie werden als Kommentar im Layout-Block gespeichert.
+- **Zuklappen** von `on`/`fn` und Gruppen von Knoten.
+- **Nur Sichtbares neu aufbauen:** Nach einer Änderung wird nur der Block
+  neu geparst, der sich geändert hat, nicht die ganze Datei.
+
 ## 7. Stufen
 
 | # | Inhalt | Aufwand |
 |---|---|---|
 | M0 | Drucker, Kommentare im AST, Rundreise-Tests über alle Beispiele, Handbuch-Programme und Share-Programme | ~1 Woche |
-| M1 | Fläche: Ziehen, Zoomen, Knoten, Kabel, Menü. Ebene 1 nur ansehen | ~1 Woche |
-| M2 | Ebene 1 bearbeiten: Worker, Stock, Gruppe, Rezept, Anzeige, Geräte-Knoten, Layout-Block | ~1,5 Wochen |
-| M3 | Ebene 2: Ablauf- und Daten-Kabel, Verzweigung, Schleifen, Warten, reine Knoten | ~2 Wochen |
+| M1 | Fläche: Ziehen, Zoomen, Knoten, Kabel, Menü, Übersichtskarte, Suche. Ebene 1 nur ansehen | ~1,5 Wochen |
+| M2 | Ebene 1 vollständig bearbeiten, Geräte-Knoten, Layout-Block, Kommentar-Rahmen | ~2 Wochen |
+| M3 | Ebene 2 vollständig: alle Anweisungen und Ausdrücke, Abdeckungs-Test | ~2,5 Wochen |
 | M4 | Fehler am Knoten, Live-Werte, Haltepunkte, JEI-Ziehen, Handbuch-Seite | ~1 Woche |
 
-Zusammen etwa 6 bis 7 Wochen. Nach M2 ist es schon für Einsteiger brauchbar,
-weil die meisten Fabriken nur aus Ebene-1-Knoten bestehen.
+Zusammen etwa 8 Wochen. Nach M2 ist es schon für Einsteiger brauchbar,
+weil die meisten Fabriken nur aus Ebene-1-Knoten bestehen. Fertig im Sinn
+der Vorgabe ist es erst nach M3.
 
 **M0 ist Pflicht vor allem anderen.** Ohne verlustfreie Rundreise wird jede
 Änderung im Graph zur Gefahr für den Text. Der Test dafür:
@@ -189,10 +214,10 @@ bleiben byte-gleich.
 - **Erwartung „wie Blueprints“.** Freie Ablauf-Spaghetti gehen nicht (§3).
   Das muss im Handbuch stehen, mit dem Grund.
 
-## 9. Offene Entscheidungen
+## 9. Entscheidungen
 
-1. **Layout-Block am Dateiende (Empfehlung) oder eigene Layout-Datei** im
-   Projekt. Die eigene Datei bräuchte eine neue Endung in `Project`, und
-   Compiler, Disketten und Share müssten sie kennen.
-2. **Eine Fläche pro Datei (Empfehlung) oder eine für das ganze Projekt.**
-   Pro Datei passt zum bestehenden Datei-Reiter und bleibt übersichtlich.
+1. **Layout-Block am Dateiende**, nicht eigene Layout-Datei: kein neues
+   Format, reist mit Disketten und Share mit. (Standard gewählt; nicht
+   ausdrücklich entschieden.)
+2. **Eine Fläche pro Datei, ohne Größenlimit** (Vorgabe 08.12.). Wer
+   aufteilen will, nimmt weitere Dateien; der Graph zwingt nicht dazu.
