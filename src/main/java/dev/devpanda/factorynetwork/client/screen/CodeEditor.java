@@ -1685,6 +1685,31 @@ public class CodeEditor {
      * <p>This is the reason the clipboard is needed at all: typing out a
      * program from the documentation is the sort of work no one does twice.
      */
+    /**
+     * The whole text replaced, as one step that Ctrl+Z takes back.
+     *
+     * <p>For the node view: what it changes is text, and it should be
+     * undone like text. The cursor stays where it was, as far as the new
+     * text still reaches.
+     */
+    public void replaceWhole(String text) {
+        if (text.equals(text())) {
+            return;
+        }
+        remember(EditKind.STRUCTURAL);
+        lines.clear();
+        for (String line : text.split("\n", -1)) {
+            lines.add(line);
+        }
+        cursorLine = Mth.clamp(cursorLine, 0, lines.size() - 1);
+        cursorColumn = Math.min(cursorColumn, lines.get(cursorLine).length());
+        clearSelection();
+        lastKind = null;
+        changed();
+        // Nobody typed: a list of completions would only be in the way.
+        clearSuggestions();
+    }
+
     /** Text from outside — a recipe from JEI — at the cursor. */
     public void insertAtCursor(String text) {
         insertMultiline(text);

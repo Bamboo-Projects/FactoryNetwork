@@ -71,8 +71,8 @@ class FactoryGraphTest {
     @DisplayName("A worker shows its fields as rows")
     void rows() {
         FactoryGraph.Node worker = graph().node("worker:nachschub");
-        assertTrue(worker.rows().contains(new FactoryGraph.Row("filter", "item:coal")));
-        assertTrue(worker.rows().contains(new FactoryGraph.Row("rate", "8 per 20t")));
+        assertTrue(worker.rows().stream().anyMatch(r -> r.label().equals("filter") && r.value().equals("item:coal")));
+        assertTrue(worker.rows().stream().anyMatch(r -> r.label().equals("rate") && r.value().equals("8 per 20t")));
     }
 
     @Test

@@ -165,6 +165,13 @@ public final class ManifoldPrinter {
             return;
         }
         lastEndLine = lineOf(Math.max(span.start(), span.end() - 1));
+        // A comment behind it goes behind it now, before the next line
+        // starts: that next line may be one the tree keeps no place for.
+        while (nextComment < comments.size() && current != null
+                && lineOf(comments.get(nextComment).start()) == lastEndLine
+                && comments.get(nextComment).start() >= span.end()) {
+            current.append(' ').append(comments.get(nextComment++).text());
+        }
     }
 
     private void flushComments(int upTo) {
@@ -278,7 +285,13 @@ public final class ManifoldPrinter {
                 members.add(expr(member, TOP));
             }
             append("members " + String.join(", ", members));
-            after(group.members().getLast().span());
+            for (int i = group.members().size() - 1; i >= 0; i--) {
+                Span placed = group.members().get(i).span();
+                if (placed != null && placed.start() >= 0) {
+                    after(placed);
+                    break;
+                }
+            }
         }
         if (group.strategy() != null) {
             newLine();
@@ -641,7 +654,7 @@ public final class ManifoldPrinter {
     // ---- Words ------------------------------------------------------------
 
     /** A name, in backticks where the lexer would read something else. */
-    static String name(String name) {
+    public static String name(String name) {
         if (PLAIN_NAME.matcher(name).matches() && !TokenType.isKeyword(name)) {
             return name;
         }

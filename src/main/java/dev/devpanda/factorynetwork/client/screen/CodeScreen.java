@@ -175,10 +175,46 @@ public class CodeScreen extends Screen {
         editor.setChangeListener(this::onTextChanged);
         editor.nameFile(open);
         canvas = new NodeCanvas(font, editorX, contentTop, width - editorX - MARGIN,
-                contentHeight, this::openInText);
+                contentHeight, new NodeCanvas.Host() {
+                    @Override
+                    public String text() {
+                        return editor.text();
+                    }
+
+                    @Override
+                    public void apply(String text) {
+                        // Through the editor, so that Ctrl+Z takes it back.
+                        editor.replaceWhole(text);
+                    }
+
+                    @Override
+                    public void rename(String from, String to) {
+                        renameEverywhere(from, to);
+                    }
+
+                    @Override
+                    public void openInText(dev.devpanda.factorynetwork.lang.Span span) {
+                        CodeScreen.this.openInText(span);
+                    }
+                });
         canvas.show(project.source(open));
         dev.devpanda.factorynetwork.client.EditorInsert.setTarget(inserter);
         recheck();
+    }
+
+    /**
+     * A declaration renamed in every file: all files share one namespace, so
+     * a use in another file would otherwise point at nothing.
+     */
+    private void renameEverywhere(String from, String to) {
+        for (String name : project.names()) {
+            if (!name.equals(open)) {
+                project = project.with(name,
+                        dev.devpanda.factorynetwork.lang.graph.GraphEdit.rename(project.source(name), from, to));
+            }
+        }
+        editor.replaceWhole(dev.devpanda.factorynetwork.lang.graph.GraphEdit.rename(editor.text(), from, to));
+        publish();
     }
 
     /** From a box in the node view to its declaration in the text. */
@@ -427,15 +463,28 @@ public class CodeScreen extends Screen {
             shown = located.getString();
             colour = TerminalScreen.ACCENT;
         }
-        graphics.text(font,
-                FnFonts.mono(font.plainSubstrByWidth(shown, buttonX() - MARGIN - 90)),
-                MARGIN, footerY, colour, false);
-
         // To the right of the button: where the cursor is.
         Component position = FnFonts.mono(Component.translatable(
                 "screen.factorynetwork.terminal.cursor",
                 editor.cursorLine() + 1, editor.cursorColumn() + 1));
         int positionX = buttonX() - font.width(position) - 10;
+
+        // The message gets what is left before the state label, measured in
+        // the font it is drawn in: cut by the default font, a long warning
+        // ran into "not deployed" and the cursor position.
+        String stateKey = ClientProjectState.heldBy(open) != null ? null
+                : ClientProjectState.isDirty() ? "screen.factorynetwork.code.saving"
+                : !ClientProjectState.isDeployed() ? "screen.factorynetwork.code.unsaved" : null;
+        int reserved = ClientProjectState.heldBy(open) != null
+                ? font.width(FnFonts.mono(Component.translatable("screen.factorynetwork.code.held_by",
+                        ClientProjectState.heldBy(open)))) + 12
+                : stateKey != null ? font.width(FnFonts.mono(Component.translatable(stateKey))) + 12 : 0;
+        int room = positionX - reserved - MARGIN - 12;
+        String message = shown;
+        while (!message.isEmpty() && font.width(FnFonts.mono(message)) > room) {
+            message = message.substring(0, message.length() - 1);
+        }
+        graphics.text(font, FnFonts.mono(message), MARGIN, footerY, colour, false);
         graphics.text(font, position, positionX, footerY,
                 TerminalScreen.TEXT_FAINT, false);
 
@@ -692,7 +741,18 @@ public class CodeScreen extends Screen {
         int scanCode = event.scancode();
         int modifiers = event.modifiers();
         // The node view's search takes the keys while it is open, Escape included.
-        if (nodes && !panel.isEditing() && canvas.keyPressed(key, (modifiers & 2) != 0 || Keys.control())) {
+        boolean control = (modifiers & 2) != 0 || Keys.control();
+        if (nodes && !panel.isEditing() && canvas.keyPressed(key, control)) {
+            return true;
+        }
+        // In the node view, undo and redo reach the text all the same: every
+        // change there was a change of text.
+        if (nodes && control && (key == 90 || key == 89)) {
+            if (key == 89 || (modifiers & 1) != 0) {
+                editor.redo();
+            } else {
+                editor.undo();
+            }
             return true;
         }
         // F1 before anything else: the list must be closable even while an
