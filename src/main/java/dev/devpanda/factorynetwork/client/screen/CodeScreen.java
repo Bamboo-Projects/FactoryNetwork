@@ -115,6 +115,10 @@ public class CodeScreen extends Screen {
     private NodeCanvas canvas;
     private static boolean nodes;
 
+    /** Inside one on or fn: the flow level of the node view. */
+    private FlowCanvas flow;
+    private boolean flowOpen;
+
     private static final int TOGGLE_WIDTH = 44;
     private static final int TOGGLE_HEIGHT = 11;
 
@@ -196,8 +200,37 @@ public class CodeScreen extends Screen {
                     public void openInText(dev.devpanda.factorynetwork.lang.Span span) {
                         CodeScreen.this.openInText(span);
                     }
+
+                    @Override
+                    public void openFlow(dev.devpanda.factorynetwork.lang.ast.Decl declaration) {
+                        flowOpen = true;
+                        flow.open(declaration, editor.text());
+                    }
                 });
         canvas.show(project.source(open));
+        flow = new FlowCanvas(font, editorX, contentTop, width - editorX - MARGIN, contentHeight,
+                new FlowCanvas.Host() {
+                    @Override
+                    public String text() {
+                        return editor.text();
+                    }
+
+                    @Override
+                    public void apply(String text) {
+                        editor.replaceWhole(text);
+                    }
+
+                    @Override
+                    public void openInText(dev.devpanda.factorynetwork.lang.Span span) {
+                        CodeScreen.this.openInText(span);
+                    }
+
+                    @Override
+                    public void back() {
+                        flowOpen = false;
+                    }
+                });
+        flowOpen = false;
         dev.devpanda.factorynetwork.client.EditorInsert.setTarget(inserter);
         recheck();
     }
@@ -261,6 +294,9 @@ public class CodeScreen extends Screen {
         project = project.with(open, text);
         publish();
         canvas.show(text);
+        if (flowOpen) {
+            flow.show(text);
+        }
     }
 
     /** The file tree created, renamed or deleted files. */
@@ -285,6 +321,7 @@ public class CodeScreen extends Screen {
         editor.openFile(name, project.source(name));
         canvas.reset();
         canvas.show(project.source(name));
+        flowOpen = false;
         recheck();
     }
 
@@ -406,7 +443,9 @@ public class CodeScreen extends Screen {
 
         drawHeader(graphics);
         panel.extractRenderState(graphics, mouseX, mouseY);
-        if (nodes) {
+        if (nodes && flowOpen) {
+            flow.extractRenderState(graphics, mouseX, mouseY);
+        } else if (nodes) {
             canvas.extractRenderState(graphics, mouseX, mouseY);
         } else {
             editor.extractRenderState(graphics, openProblems);
@@ -639,6 +678,10 @@ public class CodeScreen extends Screen {
                     "screen.factorynetwork.terminal.deploy.hint"), mouseX, mouseY);
             return;
         }
+        if (nodes && flowOpen) {
+            flow.renderTooltip(graphics, mouseX, mouseY);
+            return;
+        }
         if (nodes) {
             canvas.renderTooltip(graphics, mouseX, mouseY);
             return;
@@ -675,7 +718,10 @@ public class CodeScreen extends Screen {
         if (panel.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
-        if (nodes && canvas.mouseClicked(mouseX, mouseY, button)) {
+        if (nodes && flowOpen && flow.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        if (nodes && !flowOpen && canvas.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         if (button == 0 && overButton(mouseX, mouseY)) {
@@ -706,7 +752,10 @@ public class CodeScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (nodes && canvas.mouseReleased(event.x(), event.y(), event.button())) {
+        if (nodes && flowOpen && flow.mouseReleased(event.x(), event.y(), event.button())) {
+            return true;
+        }
+        if (nodes && !flowOpen && canvas.mouseReleased(event.x(), event.y(), event.button())) {
             return true;
         }
         return super.mouseReleased(event);
@@ -717,6 +766,10 @@ public class CodeScreen extends Screen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
+        if (nodes && flowOpen) {
+            return flow.mouseDragged(mouseX, mouseY, button)
+                    || super.mouseDragged(event, dragX, dragY);
+        }
         if (nodes) {
             return canvas.mouseDragged(mouseX, mouseY, button)
                     || super.mouseDragged(event, dragX, dragY);
@@ -727,6 +780,10 @@ public class CodeScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        if (nodes && flowOpen) {
+            return flow.mouseScrolled(mouseX, mouseY, deltaY)
+                    || super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
+        }
         if (nodes) {
             return canvas.mouseScrolled(mouseX, mouseY, deltaY)
                     || super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
@@ -742,7 +799,10 @@ public class CodeScreen extends Screen {
         int modifiers = event.modifiers();
         // The node view's search takes the keys while it is open, Escape included.
         boolean control = (modifiers & 2) != 0 || Keys.control();
-        if (nodes && !panel.isEditing() && canvas.keyPressed(key, control)) {
+        if (nodes && flowOpen && !panel.isEditing() && flow.keyPressed(key)) {
+            return true;
+        }
+        if (nodes && !flowOpen && !panel.isEditing() && canvas.keyPressed(key, control)) {
             return true;
         }
         // In the node view, undo and redo reach the text all the same: every
@@ -831,6 +891,9 @@ public class CodeScreen extends Screen {
     private boolean typed(char character, int modifiers) {
         if (panel.isEditing()) {
             return panel.charTyped(character, modifiers);
+        }
+        if (nodes && flowOpen) {
+            return flow.charTyped(character) || true;
         }
         if (nodes) {
             return canvas.charTyped(character) || true;

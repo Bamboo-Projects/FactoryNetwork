@@ -241,6 +241,78 @@ public final class GraphEdit {
         return stem + "_" + number;
     }
 
+    // ---- Statements -------------------------------------------------------
+
+    /** A statement below another one, at its indentation. */
+    public static String insertAfter(String source, dev.devpanda.factorynetwork.lang.ast.Stmt after,
+                                     String statement) {
+        String src = nfc(source);
+        int lineEnd = src.indexOf('\n', after.span().end());
+        if (lineEnd < 0) {
+            lineEnd = src.length();
+        }
+        String indent = leading(src, after.span().start());
+        return src.substring(0, lineEnd) + "\n" + indented(statement, indent) + src.substring(lineEnd);
+    }
+
+    /** A statement at the top of a block, also of an empty one. */
+    public static String insertFirst(String source, dev.devpanda.factorynetwork.lang.ast.Block block,
+                                     String statement) {
+        String src = nfc(source);
+        if (!block.statements().isEmpty()) {
+            dev.devpanda.factorynetwork.lang.ast.Stmt first = block.statements().getFirst();
+            int lineStart = src.lastIndexOf('\n', first.span().start() - 1) + 1;
+            String indent = leading(src, first.span().start());
+            return src.substring(0, lineStart) + indented(statement, indent) + "\n" + src.substring(lineStart);
+        }
+        int open = block.span().start();
+        int close = block.span().end() - 1;
+        String outer = leading(src, open);
+        String inner = outer + INDENT;
+        if (src.substring(open + 1, close).indexOf('\n') < 0) {
+            // "{}" or "{ }": the braces get lines of their own.
+            return src.substring(0, open + 1) + "\n" + indented(statement, inner) + "\n" + outer
+                    + src.substring(close);
+        }
+        int closeLineStart = src.lastIndexOf('\n', close - 1) + 1;
+        return src.substring(0, closeLineStart) + indented(statement, inner) + "\n"
+                + src.substring(closeLineStart);
+    }
+
+    /** A statement out, with its line. */
+    public static String removeStatement(String source, dev.devpanda.factorynetwork.lang.ast.Stmt statement) {
+        return removeEntry(source, statement.span());
+    }
+
+    /** Two statements that stand one after the other change places. */
+    public static String swap(String source, dev.devpanda.factorynetwork.lang.ast.Stmt first,
+                              dev.devpanda.factorynetwork.lang.ast.Stmt second) {
+        String src = nfc(source);
+        Span a = first.span();
+        Span b = second.span();
+        if (a.start() > b.start()) {
+            Span swap = a;
+            a = b;
+            b = swap;
+        }
+        return src.substring(0, a.start()) + src.substring(b.start(), b.end())
+                + src.substring(a.end(), b.start()) + src.substring(a.start(), a.end())
+                + src.substring(b.end());
+    }
+
+    /** Every line of a text, indented; the first one too. */
+    private static String indented(String text, String indent) {
+        StringBuilder out = new StringBuilder();
+        String[] lines = text.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            if (i > 0) {
+                out.append('\n');
+            }
+            out.append(indent).append(lines[i]);
+        }
+        return out.toString();
+    }
+
     // ---- Layout -----------------------------------------------------------
 
     /** The layout block replaced: old lines out, the new block at the end. */

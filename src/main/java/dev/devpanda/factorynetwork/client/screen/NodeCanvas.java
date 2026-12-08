@@ -52,6 +52,9 @@ public class NodeCanvas {
 
         /** To the declaration in the text. */
         void openInText(Span span);
+
+        /** Into the flow of an {@code on} or a {@code fn}. */
+        void openFlow(Decl declaration);
     }
 
     private static final float[] ZOOMS = {0.5F, 1.0F, 1.5F};
@@ -811,7 +814,11 @@ public class NodeCanvas {
         long now = System.currentTimeMillis();
         if (node.key().equals(lastClicked) && now - lastClick < 350 && node.span() != null) {
             lastClicked = null;
-            host.openInText(node.span());
+            if (node.declaration() instanceof Decl.Fn || node.declaration() instanceof Decl.On) {
+                host.openFlow(node.declaration());
+            } else {
+                host.openInText(node.span());
+            }
             return true;
         }
         lastClicked = node.key();
@@ -836,6 +843,10 @@ public class NodeCanvas {
         FactoryGraph.Node node = nodeAt(surfaceX, surfaceY);
         if (node != null) {
             selected = node.key();
+            if (node.declaration() instanceof Decl.Fn || node.declaration() instanceof Decl.On) {
+                entries.add(new ContextMenu.Entry("screen.factorynetwork.nodes.menu.flow", true,
+                        () -> host.openFlow(node.declaration())));
+            }
             if (node.span() != null) {
                 entries.add(new ContextMenu.Entry("screen.factorynetwork.nodes.menu.text", true,
                         () -> host.openInText(node.span())));
