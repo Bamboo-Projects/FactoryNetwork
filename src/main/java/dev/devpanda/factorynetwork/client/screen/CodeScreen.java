@@ -106,6 +106,18 @@ public class CodeScreen extends Screen {
     private ProjectPanel panel;
     private CodeEditor editor;
 
+    /**
+     * The node view of the open file, and whether it is the one shown.
+     *
+     * <p>Text and nodes are two views of the same file: switching changes
+     * what is drawn, never what is stored.
+     */
+    private NodeCanvas canvas;
+    private static boolean nodes;
+
+    private static final int TOGGLE_WIDTH = 44;
+    private static final int TOGGLE_HEIGHT = 11;
+
     /** Whether the shortcut list is open. */
     private boolean showingHelp;
 
@@ -162,8 +174,47 @@ public class CodeScreen extends Screen {
                 contentHeight, project.source(open));
         editor.setChangeListener(this::onTextChanged);
         editor.nameFile(open);
+        canvas = new NodeCanvas(font, editorX, contentTop, width - editorX - MARGIN,
+                contentHeight, this::openInText);
+        canvas.show(project.source(open));
         dev.devpanda.factorynetwork.client.EditorInsert.setTarget(inserter);
         recheck();
+    }
+
+    /** From a box in the node view to its declaration in the text. */
+    private void openInText(dev.devpanda.factorynetwork.lang.Span span) {
+        nodes = false;
+        editor.jumpTo(span.line(), span.column());
+    }
+
+    private int toggleX(boolean forNodes) {
+        int start = MARGIN + font.width(FnFonts.bold(title)) + 14;
+        return forNodes ? start + TOGGLE_WIDTH + 2 : start;
+    }
+
+    private boolean overToggle(double mouseX, double mouseY, boolean forNodes) {
+        int left = toggleX(forNodes);
+        return mouseX >= left && mouseX < left + TOGGLE_WIDTH
+                && mouseY >= MARGIN - 2 && mouseY < MARGIN - 2 + TOGGLE_HEIGHT;
+    }
+
+    private void drawToggle(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        for (boolean forNodes : new boolean[] {false, true}) {
+            int left = toggleX(forNodes);
+            boolean chosen = nodes == forNodes;
+            boolean hovered = overToggle(mouseX, mouseY, forNodes);
+            graphics.fill(left, MARGIN - 2, left + TOGGLE_WIDTH, MARGIN - 2 + TOGGLE_HEIGHT,
+                    hovered ? TerminalScreen.BUTTON_HOVER : TerminalScreen.BUTTON);
+            if (chosen) {
+                graphics.fill(left, MARGIN - 3 + TOGGLE_HEIGHT, left + TOGGLE_WIDTH,
+                        MARGIN - 2 + TOGGLE_HEIGHT, TerminalScreen.ACCENT);
+            }
+            Component label = Component.translatable(forNodes
+                    ? "screen.factorynetwork.nodes.toggle.nodes"
+                    : "screen.factorynetwork.nodes.toggle.text");
+            graphics.text(font, label, left + (TOGGLE_WIDTH - font.width(label)) / 2, MARGIN,
+                    chosen ? TerminalScreen.ACCENT : TerminalScreen.TEXT_DIM, false);
+        }
     }
 
     // ---- The draft -------------------------------------------------------
@@ -173,6 +224,7 @@ public class CodeScreen extends Screen {
         located = null;
         project = project.with(open, text);
         publish();
+        canvas.show(text);
     }
 
     /** The file tree created, renamed or deleted files. */
@@ -195,6 +247,8 @@ public class CodeScreen extends Screen {
         open = name;
         panel.setOpen(name);
         editor.openFile(name, project.source(name));
+        canvas.reset();
+        canvas.show(project.source(name));
         recheck();
     }
 
@@ -316,7 +370,12 @@ public class CodeScreen extends Screen {
 
         drawHeader(graphics);
         panel.extractRenderState(graphics, mouseX, mouseY);
-        editor.extractRenderState(graphics, openProblems);
+        if (nodes) {
+            canvas.extractRenderState(graphics, mouseX, mouseY);
+        } else {
+            editor.extractRenderState(graphics, openProblems);
+        }
+        drawToggle(graphics, mouseX, mouseY);
         drawFooter(graphics, mouseX, mouseY);
         if (showingHelp) {
             drawHelp(graphics);
@@ -531,6 +590,10 @@ public class CodeScreen extends Screen {
                     "screen.factorynetwork.terminal.deploy.hint"), mouseX, mouseY);
             return;
         }
+        if (nodes) {
+            canvas.renderTooltip(graphics, mouseX, mouseY);
+            return;
+        }
         EditorTooltip.render(graphics, font, editor, project, openProblems, mouseX, mouseY);
     }
 
@@ -556,7 +619,14 @@ public class CodeScreen extends Screen {
             }
             return true;
         }
+        if (button == 0 && (overToggle(mouseX, mouseY, false) || overToggle(mouseX, mouseY, true))) {
+            nodes = overToggle(mouseX, mouseY, true);
+            return true;
+        }
         if (panel.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        if (nodes && canvas.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         if (button == 0 && overButton(mouseX, mouseY)) {
@@ -579,10 +649,18 @@ public class CodeScreen extends Screen {
             editor.jumpTo(first);
             return true;
         }
-        if (editor.mouseClicked(mouseX, mouseY, button)) {
+        if (!nodes && editor.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (nodes && canvas.mouseReleased(event.x(), event.y(), event.button())) {
+            return true;
+        }
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -590,12 +668,20 @@ public class CodeScreen extends Screen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
+        if (nodes) {
+            return canvas.mouseDragged(mouseX, mouseY, button)
+                    || super.mouseDragged(event, dragX, dragY);
+        }
         return editor.mouseDragged(mouseX, mouseY, button)
                 || super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        if (nodes) {
+            return canvas.mouseScrolled(mouseX, mouseY, deltaY)
+                    || super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
+        }
         return editor.mouseScrolled(mouseX, mouseY, deltaY)
                 || super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
     }
@@ -605,6 +691,10 @@ public class CodeScreen extends Screen {
         int key = event.key();
         int scanCode = event.scancode();
         int modifiers = event.modifiers();
+        // The node view's search takes the keys while it is open, Escape included.
+        if (nodes && !panel.isEditing() && canvas.keyPressed(key, (modifiers & 2) != 0 || Keys.control())) {
+            return true;
+        }
         // F1 before anything else: the list must be closable even while an
         // input is open below.
         if (key == 290) {
@@ -652,7 +742,7 @@ public class CodeScreen extends Screen {
         if (panel.isEditing() || panel.hasMenu()) {
             return true;
         }
-        if (editor.keyPressed(key, scanCode, modifiers)) {
+        if (!nodes && editor.keyPressed(key, scanCode, modifiers)) {
             return true;
         }
         if (key == 256) {
@@ -681,6 +771,9 @@ public class CodeScreen extends Screen {
     private boolean typed(char character, int modifiers) {
         if (panel.isEditing()) {
             return panel.charTyped(character, modifiers);
+        }
+        if (nodes) {
+            return canvas.charTyped(character) || true;
         }
         return editor.charTyped(character, modifiers);
     }

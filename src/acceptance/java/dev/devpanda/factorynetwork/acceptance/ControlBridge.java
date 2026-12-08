@@ -80,6 +80,9 @@ final class ControlBridge {
                 return "ok";
             });
             route(server, "/click", q -> click(dbl(q, "gx"), dbl(q, "gy"), num(q, "button", 0), num(q, "mods", 0)));
+            // Press, move in steps, release: dragging a box or the view.
+            route(server, "/drag", q -> drag(dbl(q, "gx"), dbl(q, "gy"), dbl(q, "tx"), dbl(q, "ty"),
+                    num(q, "button", 0)));
             route(server, "/slot", ControlBridge::slot);
             route(server, "/key", q -> key(num(q, "k", 0), num(q, "mods", 0)));
             // Scrolls the mouse wheel at a GUI position: dy > 0 up, < 0 down.
@@ -269,6 +272,22 @@ final class ControlBridge {
         Class<?>[] types = {long.class, MouseButtonInfo.class, int.class};
         invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(), new MouseButtonInfo(button, mods), 1);
         invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(), new MouseButtonInfo(button, mods), 0);
+        return "ok";
+    }
+
+    private static String drag(double fromX, double fromY, double toX, double toY, int button) {
+        Minecraft client = Minecraft.getInstance();
+        move(fromX, fromY);
+        client.screen.mouseMoved(fromX, fromY);
+        Class<?>[] types = {long.class, MouseButtonInfo.class, int.class};
+        invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(), new MouseButtonInfo(button, 0), 1);
+        for (int step = 1; step <= 10; step++) {
+            move(fromX + (toX - fromX) * step / 10, fromY + (toY - fromY) * step / 10);
+            // The handler hands on a drag only once per frame; without this
+            // it sees the start and the end and nothing between.
+            invoke(client.mouseHandler, "handleAccumulatedMovement", new Class<?>[0]);
+        }
+        invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(), new MouseButtonInfo(button, 0), 0);
         return "ok";
     }
 

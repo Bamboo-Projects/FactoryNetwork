@@ -83,6 +83,11 @@ public final class ManifoldPrinter {
         return String.join("\n\n", parts) + (parts.isEmpty() ? "" : "\n");
     }
 
+    /** One expression, on one line where it can be. */
+    public static String print(Expr expression) {
+        return new ManifoldPrinter(null, List.of(), 0).expr(expression, TOP);
+    }
+
     /** One declaration, without comments. */
     public static String print(Decl declaration) {
         ManifoldPrinter printer = new ManifoldPrinter(null, List.of(), 0);
