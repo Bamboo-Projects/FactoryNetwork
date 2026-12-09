@@ -72,6 +72,14 @@ public class FactoryNetworkJeiPlugin implements IModPlugin {
         registration.addUniversalRecipeTransferHandler(new RecipeToCode());
     }
 
+    /** JEI's list beside the big code editor, and its items dragged into it. */
+    @Override
+    public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
+        ItemsIntoCode handler = new ItemsIntoCode();
+        registration.addGuiScreenHandler(dev.devpanda.factorynetwork.client.screen.CodeScreen.class, handler);
+        registration.addGhostIngredientHandler(dev.devpanda.factorynetwork.client.screen.CodeScreen.class, handler);
+    }
+
     @Override
     public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
         dev.devpanda.factorynetwork.client.ExternalSearch.install(new JeiSearch(runtime));

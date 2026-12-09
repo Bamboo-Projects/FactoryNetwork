@@ -672,10 +672,68 @@ public class NodeCanvas {
             if (node.key().equals(editingNode) && editingRow == i) {
                 drawInput(graphics, left + 6 + labelWidth, line - 1, nodeWidth - labelWidth - 8);
             } else {
-                graphics.text(font, font.plainSubstrByWidth(row.value(), nodeWidth - labelWidth - 12),
-                        left + 8 + labelWidth, line, TerminalScreen.TEXT, false);
+                int valueX = left + 8 + labelWidth;
+                valueX += drawIcon(graphics, row.value(), valueX, line);
+                graphics.text(font, font.plainSubstrByWidth(row.value(), left + nodeWidth - valueX - 4),
+                        valueX, line, TerminalScreen.TEXT, false);
             }
             line += ROW;
+        }
+    }
+
+    /**
+     * The icon of the item a value names, at half the size of an inventory
+     * icon so that it fits the line; returns the room it took.
+     */
+    static int drawIcon(GuiGraphicsExtractor graphics, String value, int left, int line) {
+        net.minecraft.world.item.ItemStack icon = dev.devpanda.factorynetwork.client.ItemLiterals.icon(value);
+        if (icon.isEmpty()) {
+            return 0;
+        }
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(left, line - 0.5F);
+        graphics.pose().scale(0.5F, 0.5F);
+        graphics.item(icon, 0, 0);
+        graphics.pose().popMatrix();
+        return 10;
+    }
+
+    /**
+     * Where an item dragged from JEI can land: on every value that already
+     * names one, which it then replaces, and while a field is being typed,
+     * anywhere, into that field.
+     */
+    public void itemDrops(List<CodeScreen.Drop> out) {
+        if (editingNode != null && !editingNode.startsWith("frame:")) {
+            out.add(new CodeScreen.Drop(x, y, x + width, y + height, this::typeIn));
+            return;
+        }
+        for (FactoryGraph.Node node : graph.nodes()) {
+            double[] at = positions.get(node.key());
+            int nodeWidth = widths.get(node.key());
+            for (int i = 0; i < node.rows().size(); i++) {
+                FactoryGraph.Row row = node.rows().get(i);
+                Span edit = row.edit();
+                if (edit == null || edit.end() > source.length()
+                        || !dev.devpanda.factorynetwork.client.ItemLiterals.contains(row.value())) {
+                    continue;
+                }
+                double top = at[1] + HEADER + 1 + (GraphLayout.pinLines(node) + i) * ROW - 1;
+                int left = (int) Math.floor(x + panX + at[0] * scale());
+                int right = (int) Math.ceil(x + panX + (at[0] + nodeWidth) * scale());
+                int upper = (int) Math.floor(y + panY + top * scale());
+                int lower = (int) Math.ceil(y + panY + (top + ROW) * scale());
+                // Only what can be seen can be hit.
+                if (right <= x || left >= x + width || lower <= y || upper >= y + height) {
+                    continue;
+                }
+                out.add(new CodeScreen.Drop(Math.max(x, left), Math.max(y, upper),
+                        Math.min(x + width, right), Math.min(y + height, lower), literal -> {
+                            String written = source.substring(edit.start(), edit.end());
+                            apply(GraphEdit.setValue(source, edit,
+                                    dev.devpanda.factorynetwork.client.ItemLiterals.replaceFirst(written, literal)));
+                        }));
+            }
         }
     }
 

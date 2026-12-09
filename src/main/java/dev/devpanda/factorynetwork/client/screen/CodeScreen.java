@@ -172,6 +172,49 @@ public class CodeScreen extends Screen {
         this.open = project.names().get(0);
     }
 
+    /**
+     * A place an item dragged from JEI can be dropped, in screen coordinates,
+     * and what then happens with its written form ({@code item:stone}).
+     */
+    public record Drop(int left, int top, int right, int bottom, java.util.function.Consumer<String> accept) {
+    }
+
+    /**
+     * The right edge of the window's content.
+     *
+     * <p>With JEI there, a strip on the right stays free for its item list:
+     * without it the list has no room beside a window this wide, and dragging
+     * an item into a box is the point of having it here.
+     */
+    private int right() {
+        int room = dev.devpanda.factorynetwork.client.ExternalSearch.available() ? Math.min(180, width / 4) : 0;
+        return width - MARGIN - room;
+    }
+
+    /** The area JEI keeps its list out of. */
+    public int[] contentArea() {
+        return new int[] {MARGIN - 4, MARGIN - 4, right() + 4, height - MARGIN + 4};
+    }
+
+    /** Where an item from JEI can land right now. */
+    public List<Drop> itemDrops() {
+        List<Drop> drops = new ArrayList<>();
+        if (showingHelp || showingProblems || editor == null) {
+            return drops;
+        }
+        if (nodes && flowOpen) {
+            flow.itemDrops(drops);
+        } else if (nodes) {
+            canvas.itemDrops(drops);
+        } else {
+            // In the text, at the cursor, as JEI's recipe "+" does.
+            int contentTop = MARGIN + HEADER;
+            drops.add(new Drop(MARGIN + PANEL_WIDTH + GAP, contentTop, right(),
+                    height - MARGIN - FOOTER, editor::insertAtCursor));
+        }
+        return drops;
+    }
+
     @Override
     protected void init() {
         int contentTop = MARGIN + HEADER;
@@ -183,11 +226,11 @@ public class CodeScreen extends Screen {
         panel.setProject(project);
         panel.setOpen(open);
 
-        editor = new CodeEditor(font, editorX, contentTop, width - editorX - MARGIN,
+        editor = new CodeEditor(font, editorX, contentTop, right() - editorX,
                 contentHeight, project.source(open));
         editor.setChangeListener(this::onTextChanged);
         editor.nameFile(open);
-        canvas = new NodeCanvas(font, editorX, contentTop, width - editorX - MARGIN,
+        canvas = new NodeCanvas(font, editorX, contentTop, right() - editorX,
                 contentHeight, new NodeCanvas.Host() {
                     @Override
                     public String text() {
@@ -217,7 +260,7 @@ public class CodeScreen extends Screen {
                     }
                 });
         canvas.show(project.source(open));
-        flow = new FlowCanvas(font, editorX, contentTop, width - editorX - MARGIN, contentHeight,
+        flow = new FlowCanvas(font, editorX, contentTop, right() - editorX, contentHeight,
                 new FlowCanvas.Host() {
                     @Override
                     public String text() {
@@ -416,7 +459,7 @@ public class CodeScreen extends Screen {
     // ---- Drawing ----------------------------------------------------------
 
     private int buttonX() {
-        return width - MARGIN - BUTTON_WIDTH;
+        return right() - BUTTON_WIDTH;
     }
 
     private int buttonY() {
@@ -455,10 +498,10 @@ public class CodeScreen extends Screen {
         // The editor on screen is where a recipe from JEI lands.
         dev.devpanda.factorynetwork.client.EditorInsert.setTarget(inserter);
         graphics.fill(0, 0, width, height, CASE);
-        graphics.fill(MARGIN - 4, MARGIN - 4, width - MARGIN + 4, height - MARGIN + 4, GLASS);
+        graphics.fill(MARGIN - 4, MARGIN - 4, right() + 4, height - MARGIN + 4, GLASS);
         // The bright edge around the pane: without it the content floats in
         // the metal, because only a few values lie between the two.
-        outline(graphics, MARGIN - 4, MARGIN - 4, width - MARGIN + 4, height - MARGIN + 4,
+        outline(graphics, MARGIN - 4, MARGIN - 4, right() + 4, height - MARGIN + 4,
                 0xFF2E3833);
 
         drawHeader(graphics);
@@ -496,9 +539,9 @@ public class CodeScreen extends Screen {
         Component hint = FnFonts.mono(Component.translatable(showingHelp
                 ? "screen.factorynetwork.code.back"
                 : "screen.factorynetwork.code.help"));
-        graphics.text(font, hint, width - MARGIN - font.width(hint), MARGIN,
+        graphics.text(font, hint, right() - font.width(hint), MARGIN,
                 TerminalScreen.TEXT_FAINT, false);
-        graphics.fill(MARGIN, MARGIN + 12, width - MARGIN, MARGIN + 13, EDGE);
+        graphics.fill(MARGIN, MARGIN + 12, right(), MARGIN + 13, EDGE);
     }
 
     /** A frame made of four lines. */
@@ -512,7 +555,7 @@ public class CodeScreen extends Screen {
 
     private void drawFooter(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int footerY = height - MARGIN - FOOTER + 6;
-        graphics.fill(MARGIN, height - MARGIN - FOOTER, width - MARGIN,
+        graphics.fill(MARGIN, height - MARGIN - FOOTER, right(),
                 height - MARGIN - FOOTER + 1, EDGE);
         String shown = ClientDeployState.hasMessage() ? ClientDeployState.message() : status;
         int colour = ClientDeployState.hasMessage()

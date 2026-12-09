@@ -582,6 +582,7 @@ public class FlowCanvas {
             return;
         }
         if (input.inline()) {
+            valueX += NodeCanvas.drawIcon(graphics, input.text(), valueX, row + 1);
             graphics.text(font, font.plainSubstrByWidth(input.text(), right - valueX - 4), valueX, row + 1,
                     TerminalScreen.TEXT, false);
         } else {
@@ -884,6 +885,61 @@ public class FlowCanvas {
 
     public boolean isEditing() {
         return editing != null;
+    }
+
+    /**
+     * Where an item dragged from JEI can land: on every written value that
+     * names one, and while a field is being typed, anywhere, into it.
+     */
+    public void itemDrops(List<CodeScreen.Drop> out) {
+        if (editing != null) {
+            out.add(new CodeScreen.Drop(x, y, x + width, y + height, this::typeIn));
+            return;
+        }
+        if (graph == null) {
+            return;
+        }
+        for (FlowGraph.StmtNode node : graph.statements()) {
+            addDrops(out, node.id(), node.inputs());
+        }
+        for (FlowGraph.ExprNode node : graph.expressions()) {
+            addDrops(out, node.id(), node.inputs());
+        }
+    }
+
+    private void addDrops(List<CodeScreen.Drop> out, int owner, List<FlowGraph.Input> inputs) {
+        double[] at = positions.get(owner);
+        int[] size = sizes.get(owner);
+        if (at == null || size == null) {
+            return;
+        }
+        for (int i = 0; i < inputs.size(); i++) {
+            FlowGraph.Input input = inputs.get(i);
+            if (!input.inline() || input.value() == null || input.value().span() == null
+                    || !dev.devpanda.factorynetwork.client.ItemLiterals.contains(input.text())) {
+                continue;
+            }
+            Span span = input.value().span();
+            if (span.end() > source.length()) {
+                continue;
+            }
+            double top = at[1] + HEADER + i * ROW;
+            int left = (int) Math.floor(x + panX + at[0] * scale());
+            int right = (int) Math.ceil(x + panX + (at[0] + size[0]) * scale());
+            int upper = (int) Math.floor(y + panY + top * scale());
+            int lower = (int) Math.ceil(y + panY + (top + ROW) * scale());
+            // The bar at the top covers what lies under it.
+            int ceiling = y + TOP_BAR;
+            if (right <= x || left >= x + width || lower <= ceiling || upper >= y + height) {
+                continue;
+            }
+            out.add(new CodeScreen.Drop(Math.max(x, left), Math.max(ceiling, upper),
+                    Math.min(x + width, right), Math.min(y + height, lower), literal -> {
+                        String written = source.substring(span.start(), span.end());
+                        host.apply(GraphEdit.setValue(source, span,
+                                dev.devpanda.factorynetwork.client.ItemLiterals.replaceFirst(written, literal)));
+                    }));
+        }
     }
 
     /** Text from outside — an item from JEI — into the field being typed. */

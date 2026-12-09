@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -84,14 +83,41 @@ final class ControlBridge {
             // Press, move in steps, release: dragging a box or the view.
             route(server, "/drag", q -> drag(dbl(q, "gx"), dbl(q, "gy"), dbl(q, "tx"), dbl(q, "ty"),
                     num(q, "button", 0)));
+            // The same in single steps, with frames drawn between them, for
+            // what follows the mouse only while drawing (JEI's dragged item):
+            // /down, any number of /move, /up. The window counts as focused
+            // from /down to /up, so the game passes every move on itself.
+            route(server, "/down", q -> {
+                Minecraft client = Minecraft.getInstance();
+                setWindowActive(client, true);
+                move(dbl(q, "gx"), dbl(q, "gy"));
+                invoke(client.mouseHandler, "onButton", new Class<?>[]{long.class, MouseButtonInfo.class, int.class},
+                        client.getWindow().handle(), new MouseButtonInfo(num(q, "button", 0), 0), 1);
+                return "ok";
+            });
+            route(server, "/up", q -> {
+                Minecraft client = Minecraft.getInstance();
+                move(dbl(q, "gx"), dbl(q, "gy"));
+                invoke(client.mouseHandler, "handleAccumulatedMovement", new Class<?>[0]);
+                invoke(client.mouseHandler, "onButton", new Class<?>[]{long.class, MouseButtonInfo.class, int.class},
+                        client.getWindow().handle(), new MouseButtonInfo(num(q, "button", 0), 0), 0);
+                setWindowActive(client, false);
+                return "ok";
+            });
             route(server, "/slot", ControlBridge::slot);
             route(server, "/key", q -> key(num(q, "k", 0), num(q, "mods", 0)));
             // Scrolls the mouse wheel at a GUI position: dy > 0 up, < 0 down.
             route(server, "/scroll", q -> {
                 Minecraft client = Minecraft.getInstance();
-                move(dbl(q, "gx"), dbl(q, "gy"));
-                invoke(client.mouseHandler, "onScroll", new Class<?>[]{long.class, double.class, double.class},
-                        client.getWindow().handle(), 0.0, dbl(q, "dy"));
+                boolean active = client.isWindowActive();
+                setWindowActive(client, true);
+                try {
+                    move(dbl(q, "gx"), dbl(q, "gy"));
+                    invoke(client.mouseHandler, "onScroll", new Class<?>[]{long.class, double.class, double.class},
+                            client.getWindow().handle(), 0.0, dbl(q, "dy"));
+                } finally {
+                    setWindowActive(client, active);
+                }
                 return "ok";
             });
             // The manual page for a word of the language, as Ctrl+click in the editor opens it.
@@ -278,24 +304,27 @@ final class ControlBridge {
 
     private static String drag(double fromX, double fromY, double toX, double toY, int button) {
         Minecraft client = Minecraft.getInstance();
-        move(fromX, fromY);
-        client.screen.mouseMoved(fromX, fromY);
-        Class<?>[] types = {long.class, MouseButtonInfo.class, int.class};
-        invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(), new MouseButtonInfo(button, 0), 1);
-        double lastX = fromX;
-        double lastY = fromY;
-        for (int step = 1; step <= 10; step++) {
-            double x = fromX + (toX - fromX) * step / 10;
-            double y = fromY + (toY - fromY) * step / 10;
-            move(x, y);
-            // The handler collects movement only while the window has focus,
-            // and a hidden test client never has: hand the drag on directly.
-            client.screen.mouseDragged(new MouseButtonEvent(x, y, new MouseButtonInfo(button, 0)),
-                    x - lastX, y - lastY);
-            lastX = x;
-            lastY = y;
+        // The handler collects movement only while the window has focus, and
+        // a hidden test client never has. With focus the whole real path runs,
+        // other mods' listeners included (JEI's drag of an item).
+        boolean active = client.isWindowActive();
+        setWindowActive(client, true);
+        try {
+            move(fromX, fromY);
+            client.screen.mouseMoved(fromX, fromY);
+            Class<?>[] types = {long.class, MouseButtonInfo.class, int.class};
+            invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(),
+                    new MouseButtonInfo(button, 0), 1);
+            for (int step = 1; step <= 10; step++) {
+                move(fromX + (toX - fromX) * step / 10, fromY + (toY - fromY) * step / 10);
+                // Once per frame otherwise: the start and the end and nothing between.
+                invoke(client.mouseHandler, "handleAccumulatedMovement", new Class<?>[0]);
+            }
+            invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(),
+                    new MouseButtonInfo(button, 0), 0);
+        } finally {
+            setWindowActive(client, active);
         }
-        invoke(client.mouseHandler, "onButton", types, client.getWindow().handle(), new MouseButtonInfo(button, 0), 0);
         return "ok";
     }
 
@@ -315,6 +344,17 @@ final class ControlBridge {
         invoke(client.keyboardHandler, "keyPress", types, client.getWindow().handle(), 1, new KeyEvent(key, 0, mods));
         invoke(client.keyboardHandler, "keyPress", types, client.getWindow().handle(), 0, new KeyEvent(key, 0, mods));
         return "ok";
+    }
+
+    /** The focus flag the window's focus callback sets; there is no setter. */
+    private static void setWindowActive(Minecraft client, boolean active) {
+        try {
+            java.lang.reflect.Field field = client.getWindow().getClass().getDeclaredField("focused");
+            field.setAccessible(true);
+            field.setBoolean(client.getWindow(), active);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("focused: " + e, e);
+        }
     }
 
     private static void invoke(Object target, String name, Class<?>[] types, Object... args) {
