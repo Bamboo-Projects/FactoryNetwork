@@ -42,6 +42,21 @@ public final class ItemLiterals {
         return text.substring(0, matcher.start()) + literal + text.substring(matcher.end());
     }
 
+    /**
+     * What a field being typed reads after an item is dropped on it: the
+     * item it already names is swapped, otherwise the item is added as a
+     * word of its own.
+     */
+    public static String dropInto(String text, String literal) {
+        if (contains(text)) {
+            return replaceFirst(text, literal);
+        }
+        if (text.isEmpty() || text.endsWith(" ")) {
+            return text + literal;
+        }
+        return text + " " + literal;
+    }
+
     /** The icon of the first named item, or an empty stack. */
     public static ItemStack icon(String text) {
         if (text == null) {

@@ -30,4 +30,12 @@ class ItemLiteralsTest {
         assertEquals("storage.count(item:coal) + 1",
                 ItemLiterals.replaceFirst("storage.count(item:iron_ingot) + 1", "item:coal"));
     }
+
+    @Test
+    void droppingIntoAFieldSwapsItsItemOrAddsAWord() {
+        assertEquals("4 item:birch_fence", ItemLiterals.dropInto("4 item:chest", "item:birch_fence"));
+        assertEquals("4 item:birch_fence", ItemLiterals.dropInto("4", "item:birch_fence"));
+        assertEquals("4 item:birch_fence", ItemLiterals.dropInto("4 ", "item:birch_fence"));
+        assertEquals("item:birch_fence", ItemLiterals.dropInto("", "item:birch_fence"));
+    }
 }

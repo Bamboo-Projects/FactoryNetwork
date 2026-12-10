@@ -893,7 +893,7 @@ public class FlowCanvas {
      */
     public void itemDrops(List<CodeScreen.Drop> out) {
         if (editing != null) {
-            out.add(new CodeScreen.Drop(x, y, x + width, y + height, this::typeIn));
+            out.add(new CodeScreen.Drop(x, y, x + width, y + height, this::dropIn));
             return;
         }
         if (graph == null) {
@@ -946,6 +946,15 @@ public class FlowCanvas {
     public void typeIn(String text) {
         if (editing != null) {
             editingText.append(text);
+        }
+    }
+
+    /** An item dropped from JEI into the field being typed. */
+    private void dropIn(String literal) {
+        if (editing != null) {
+            String dropped = dev.devpanda.factorynetwork.client.ItemLiterals.dropInto(editingText.toString(), literal);
+            editingText.setLength(0);
+            editingText.append(dropped);
         }
     }
 

@@ -138,7 +138,7 @@ public record FactoryGraph(List<Node> nodes, List<Wire> wires) {
                     List<Row> rows = new ArrayList<>();
                     rows.add(wordRow(store, "priority", Long.toString(store.priority())));
                     if (store.filter() != null) {
-                        rows.add(valueRow("filter", store.filter(), store.filter().span()));
+                        rows.addAll(amountRows("filter", store.filter(), store.filter().span()));
                     }
                     String key = add(Kind.STORE, store.device(), store.device(), rows,
                             List.of("device"), List.of(), store);
@@ -160,8 +160,7 @@ public record FactoryGraph(List<Node> nodes, List<Wire> wires) {
                 }
                 case Decl.Stock stock -> add(Kind.STOCK, ManifoldPrinter.print(stock.amount()),
                         ManifoldPrinter.print(stock.amount()),
-                        List.of(new Row("stock", ManifoldPrinter.print(stock.amount()), null,
-                                stock.amount().span())),
+                        amountRows("stock", stock.amount(), null),
                         List.of(), List.of(), stock);
                 case Decl.Display display -> {
                     List<Row> rows = new ArrayList<>();
@@ -173,7 +172,7 @@ public record FactoryGraph(List<Node> nodes, List<Wire> wires) {
                 case Decl.FilterTemplate template -> {
                     List<Row> rows = new ArrayList<>();
                     for (Expr include : template.includes()) {
-                        rows.add(valueRow("", include, include.span()));
+                        rows.addAll(amountRows("", include, include.span()));
                     }
                     for (Expr exclude : template.excludes()) {
                         rows.add(new Row("except", ManifoldPrinter.print(exclude),
@@ -305,6 +304,30 @@ public record FactoryGraph(List<Node> nodes, List<Wire> wires) {
 
         private Row valueRow(String label, Expr value, Span line) {
             return new Row(label, ManifoldPrinter.print(value), lineOf(line), value.span());
+        }
+
+        /**
+         * A value such as {@code 64 item:iron_ingot} as two fields under each
+         * other, the amount and the item, each edited on its own; any other
+         * value as one field.
+         */
+        private List<Row> amountRows(String label, Expr value, Span line) {
+            if (value instanceof Expr.Amount amount && amount.count() != null && !source.isEmpty()) {
+                int start = amount.span().start();
+                int end = start;
+                while (end < amount.selection().span().start() && end < source.length()
+                        && !Character.isWhitespace(source.charAt(end))) {
+                    end++;
+                }
+                Span lineSpan = line == null ? null : lineOf(line);
+                return List.of(
+                        new Row("amount", source.substring(start, end), lineSpan, new Span(start, end, 0, 0)),
+                        new Row("item", ManifoldPrinter.print(amount.selection()), lineSpan,
+                                amount.selection().span()));
+            }
+            return List.of(line == null
+                    ? new Row(label, ManifoldPrinter.print(value), null, value.span())
+                    : valueRow(label, value, line));
         }
 
         /** The entry including a leading keyword ({@code except}, {@code filter}) on its line. */

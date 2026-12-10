@@ -104,7 +104,35 @@ public final class GraphLayout {
 
     /** How tall a node is: its header, a line per pin pair, a line per field. */
     public static int height(FactoryGraph.Node node) {
-        return HEADER + Math.max(1, pinLines(node) + node.rows().size()) * ROW + 4;
+        return HEADER + Math.max(ROW, pinLines(node) * ROW + rowsHeight(node, node.rows().size())) + 4;
+    }
+
+    /**
+     * A field that names an item or a fluid is as tall as an inventory slot,
+     * so that its icon can be drawn at full size: at half size it is a dot
+     * at any zoom one can still read the box at.
+     */
+    public static final int ITEM_ROW = 18;
+
+    private static final java.util.regex.Pattern ITEM =
+            java.util.regex.Pattern.compile("\\b(item|fluid):[a-z0-9_.\\-]+");
+
+    public static int rowHeight(FactoryGraph.Row row) {
+        return row.value() != null && ITEM.matcher(row.value()).find() ? ITEM_ROW : ROW;
+    }
+
+    /** Where a field starts, counted from the top of its node. */
+    public static int rowTop(FactoryGraph.Node node, int index) {
+        return HEADER + 1 + pinLines(node) * ROW + rowsHeight(node, index);
+    }
+
+    /** The height of the first {@code count} fields together. */
+    private static int rowsHeight(FactoryGraph.Node node, int count) {
+        int sum = 0;
+        for (int i = 0; i < count; i++) {
+            sum += rowHeight(node.rows().get(i));
+        }
+        return sum;
     }
 
     /** Pins stand in pairs, inputs left and outputs right, one pair per line. */

@@ -189,21 +189,27 @@ public class NodeCanvas {
         double[] bounds = bounds();
         double wide = bounds[2] - bounds[0] + 40;
         double tall = bounds[3] - bounds[1] + 40;
-        zoom = 0;
-        for (int step = ZOOMS.length - 1; step >= 0; step--) {
+        // Never smaller than full size to begin with: at half size the text
+        // and the icons can't be read. What doesn't fit is reached by
+        // panning, the map or the wheel.
+        zoom = 1;
+        for (int step = ZOOMS.length - 1; step > 1; step--) {
             if (wide * ZOOMS[step] <= width && tall * ZOOMS[step] <= height) {
                 zoom = step;
                 break;
             }
         }
-        panX = (width - (bounds[2] - bounds[0]) * scale()) / 2 - bounds[0] * scale();
+        boolean fits = wide * scale() <= width && tall * scale() <= height;
+        panX = fits ? (width - (bounds[2] - bounds[0]) * scale()) / 2 - bounds[0] * scale()
+                : 20 - bounds[0] * scale();
         panY = Math.min(20, (height - (bounds[3] - bounds[1]) * scale()) / 2) - bounds[1] * scale();
     }
 
     private int measure(FactoryGraph.Node node) {
         int wanted = font.width(node.title()) + font.width(kindLabel(node.kind())) + 20;
         for (FactoryGraph.Row row : node.rows()) {
-            wanted = Math.max(wanted, font.width(rowLabel(row.label())) + font.width(row.value()) + 16);
+            int slot = GraphLayout.rowHeight(row) > ROW ? 21 : 0;
+            wanted = Math.max(wanted, font.width(rowLabel(row.label())) + font.width(row.value()) + 16 + slot);
         }
         int pins = 0;
         for (int i = 0; i < GraphLayout.pinLines(node); i++) {
@@ -479,9 +485,14 @@ public class NodeCanvas {
 
     /** The row of a box under this height, or -1. */
     private int rowAt(FactoryGraph.Node node, double surfaceY) {
-        double first = positions.get(node.key())[1] + HEADER + 1 + GraphLayout.pinLines(node) * ROW;
-        int index = (int) Math.floor((surfaceY - first) / ROW);
-        return index >= 0 && index < node.rows().size() ? index : -1;
+        double top = positions.get(node.key())[1];
+        for (int i = 0; i < node.rows().size(); i++) {
+            double start = top + GraphLayout.rowTop(node, i);
+            if (surfaceY >= start && surfaceY < start + GraphLayout.rowHeight(node.rows().get(i))) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** Where a pin sits on the surface: the middle of its square. */
@@ -666,24 +677,44 @@ public class NodeCanvas {
         }
         for (int i = 0; i < node.rows().size(); i++) {
             FactoryGraph.Row row = node.rows().get(i);
+            int rowHeight = GraphLayout.rowHeight(row);
+            // Text sits in the middle of a tall field, beside the icon.
+            int textLine = line + (rowHeight - ROW) / 2;
             String rowLabel = rowLabel(row.label());
             int labelWidth = font.width(rowLabel);
-            graphics.text(font, rowLabel, left + 4, line, TerminalScreen.TEXT_FAINT, false);
+            graphics.text(font, rowLabel, left + 4, textLine, TerminalScreen.TEXT_FAINT, false);
             if (node.key().equals(editingNode) && editingRow == i) {
-                drawInput(graphics, left + 6 + labelWidth, line - 1, nodeWidth - labelWidth - 8);
+                drawInput(graphics, left + 6 + labelWidth, textLine - 1, nodeWidth - labelWidth - 8);
             } else {
                 int valueX = left + 8 + labelWidth;
-                valueX += drawIcon(graphics, row.value(), valueX, line);
+                if (rowHeight > ROW) {
+                    valueX += drawSlot(graphics, row.value(), valueX, line);
+                }
                 graphics.text(font, font.plainSubstrByWidth(row.value(), left + nodeWidth - valueX - 4),
-                        valueX, line, TerminalScreen.TEXT, false);
+                        valueX, textLine, TerminalScreen.TEXT, false);
             }
-            line += ROW;
+            line += rowHeight;
         }
     }
 
     /**
+     * The icon of the item a value names, at full size in a slot as in an
+     * inventory; returns the room it took.
+     */
+    private static int drawSlot(GuiGraphicsExtractor graphics, String value, int left, int top) {
+        net.minecraft.world.item.ItemStack icon = dev.devpanda.factorynetwork.client.ItemLiterals.icon(value);
+        if (icon.isEmpty()) {
+            return 0;
+        }
+        graphics.fill(left, top, left + 18, top + 18, 0xFF141A17);
+        CodeScreen.outline(graphics, left, top, left + 18, top + 18, 0xFF39443D);
+        graphics.item(icon, left + 1, top + 1);
+        return 21;
+    }
+
+    /**
      * The icon of the item a value names, at half the size of an inventory
-     * icon so that it fits the line; returns the room it took.
+     * icon so that it fits a line of the flow view; returns the room it took.
      */
     static int drawIcon(GuiGraphicsExtractor graphics, String value, int left, int line) {
         net.minecraft.world.item.ItemStack icon = dev.devpanda.factorynetwork.client.ItemLiterals.icon(value);
@@ -705,7 +736,7 @@ public class NodeCanvas {
      */
     public void itemDrops(List<CodeScreen.Drop> out) {
         if (editingNode != null && !editingNode.startsWith("frame:")) {
-            out.add(new CodeScreen.Drop(x, y, x + width, y + height, this::typeIn));
+            out.add(new CodeScreen.Drop(x, y, x + width, y + height, this::dropIn));
             return;
         }
         for (FactoryGraph.Node node : graph.nodes()) {
@@ -718,11 +749,11 @@ public class NodeCanvas {
                         || !dev.devpanda.factorynetwork.client.ItemLiterals.contains(row.value())) {
                     continue;
                 }
-                double top = at[1] + HEADER + 1 + (GraphLayout.pinLines(node) + i) * ROW - 1;
+                double top = at[1] + GraphLayout.rowTop(node, i);
                 int left = (int) Math.floor(x + panX + at[0] * scale());
                 int right = (int) Math.ceil(x + panX + (at[0] + nodeWidth) * scale());
                 int upper = (int) Math.floor(y + panY + top * scale());
-                int lower = (int) Math.ceil(y + panY + (top + ROW) * scale());
+                int lower = (int) Math.ceil(y + panY + (top + GraphLayout.rowHeight(row)) * scale());
                 // Only what can be seen can be hit.
                 if (right <= x || left >= x + width || lower <= y || upper >= y + height) {
                     continue;
@@ -1194,6 +1225,15 @@ public class NodeCanvas {
     public void typeIn(String text) {
         if (editingText != null && editingNode != null) {
             editingText.append(text);
+        }
+    }
+
+    /** An item dropped from JEI into the field being typed. */
+    private void dropIn(String literal) {
+        if (editingText != null && editingNode != null) {
+            String dropped = dev.devpanda.factorynetwork.client.ItemLiterals.dropInto(editingText.toString(), literal);
+            editingText.setLength(0);
+            editingText.append(dropped);
         }
     }
 
