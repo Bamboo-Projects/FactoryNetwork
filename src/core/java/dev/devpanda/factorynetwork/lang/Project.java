@@ -288,7 +288,10 @@ public record Project(Map<String, String> files) {
      */
     private static String duplicateOf(Decl declaration, Map<String, String> owners,
                                       String file) {
-        if (declaration instanceof Decl.On || declaration instanceof Decl.Invalid) {
+        // A stock has no name of its own: "stock" is its keyword, and a
+        // program keeps as many items in stock as it lists.
+        if (declaration instanceof Decl.On || declaration instanceof Decl.Invalid
+                || declaration instanceof Decl.Stock) {
             return null;
         }
         String key = declaration.getClass().getSimpleName() + " " + declaration.name();

@@ -77,6 +77,16 @@ class ProjectTest {
     }
 
     @Test
+    @DisplayName("A program may keep several items in stock")
+    void stocksMayRepeat() {
+        Project project = new Project(Map.of(
+                "aaa.mf", "stock 512 item:torch\nstock 64 item:chest",
+                "bbb.mf", "stock 16 item:furnace"));
+        Parser.ParseResult result = project.parse();
+        assertFalse(result.hasErrors(), () -> result.diagnostics().toString());
+    }
+
+    @Test
     @DisplayName("The order is alphabetical, not that of creation")
     void stableOrder() {
         Project project = Project.of("").with("zzz.mf", "").with("aaa.mf", "");
