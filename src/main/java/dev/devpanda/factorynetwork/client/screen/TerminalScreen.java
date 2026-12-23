@@ -160,6 +160,10 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         if (next == tab || !next.isReady() || !menu.allows(next)) {
             return;
         }
+        PaneScroll scroll = tabScroll();
+        if (scroll != null) {
+            scroll.release();
+        }
         tab = next;
         announceTab();
     }
@@ -489,6 +493,10 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
                 return true;
             }
         }
+        PaneScroll scroll = tabScroll();
+        if (button == 0 && scroll != null && scroll.mouseClicked(mouseX, mouseY)) {
+            return true;
+        }
         boolean handled = switch (tab) {
             case STORAGE -> storageView.mouseClicked(mouseX, mouseY, button);
             case CODE -> codeView.mouseClicked(mouseX, mouseY, button);
@@ -501,11 +509,31 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         return handled || super.mouseClicked(event, doubleClick);
     }
 
+    /** The scrollbar of the open tab; the code editor brings its own. */
+    private PaneScroll tabScroll() {
+        return switch (tab) {
+            case STORAGE -> storageView.scroll();
+            case CRAFTING -> craftingView.scroll();
+            case DASHBOARDS -> dashboardsView.scroll();
+            case LOG -> logView.scroll();
+            default -> null;
+        };
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        PaneScroll scroll = tabScroll();
+        if (scroll != null) {
+            scroll.release();
+        }
+        return super.mouseReleased(event);
+    }
+
     /**
-     * Dragging belongs to the code tab: there it selects text.
+     * Dragging selects text in the code tab and moves the scrollbar elsewhere.
      *
-     * <p>The other tabs know no dragging — there the gesture goes back to
-     * Minecraft, so that sliders and buttons keep working.
+     * <p>Any other drag goes back to Minecraft, so that sliders and buttons
+     * keep working.
      */
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
@@ -513,6 +541,10 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         double mouseY = event.y();
         int button = event.button();
         if (tab == TerminalTab.CODE && codeView.mouseDragged(mouseX, mouseY, button)) {
+            return true;
+        }
+        PaneScroll scroll = tabScroll();
+        if (scroll != null && scroll.mouseDragged(mouseY)) {
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -525,6 +557,8 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
             case CODE -> codeView.mouseScrolled(mouseX, mouseY, deltaY);
             case LOG -> logView.mouseScrolled(deltaY);
             case NETWORK -> networkView.mouseScrolled(deltaY);
+            case CRAFTING -> craftingView.mouseScrolled(deltaY);
+            case DASHBOARDS -> dashboardsView.mouseScrolled(deltaY);
             default -> false;
         };
         return handled || super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);

@@ -14,7 +14,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -31,8 +30,6 @@ public class StorageTabView {
 
     private static final Identifier GRID = Identifier.fromNamespaceAndPath(
             FactoryNetwork.MOD_ID, "textures/gui/storage_grid.png");
-    private static final Identifier WIDGETS = Identifier.fromNamespaceAndPath(
-            FactoryNetwork.MOD_ID, "textures/gui/widgets.png");
 
     private static final int SLOT = 18;
     /**
@@ -55,7 +52,8 @@ public class StorageTabView {
 
     private final StringBuilder search = new StringBuilder();
     private boolean searchFocused;
-    private int scrollRow;
+    /** Counts grid rows, not pixels. */
+    private final PaneScroll scroll;
     /** JEI's text as last seen, to notice when someone edits it there. */
     private String lastJeiText;
 
@@ -71,6 +69,7 @@ public class StorageTabView {
         // As many columns as the work area holds beside the scrollbar.
         this.columns = dev.devpanda.factorynetwork.client.menu.TerminalLayout.GRID_COLUMNS
                 - (dev.devpanda.factorynetwork.client.menu.TerminalLayout.WORK_W - width) / SLOT;
+        this.scroll = new PaneScroll(gridX() + columns * SLOT + 2, gridY(), 12, this.rows * SLOT);
         SearchMode mode = FnClientConfig.searchMode();
         String start = FnClientConfig.rememberSearch() ? ClientStorageView.lastSearch() : "";
         if (mode.jeiSync() && ExternalSearch.available()) {
@@ -93,9 +92,12 @@ public class StorageTabView {
         return y + 14;
     }
 
-    private int maxScroll() {
-        int rows = (ClientStorageView.rows().size() + columns - 1) / columns;
-        return Math.max(0, rows - this.rows);
+    PaneScroll scroll() {
+        return scroll;
+    }
+
+    private static boolean over(int left, int top, int size, double mouseX, double mouseY) {
+        return mouseX >= left && mouseX < left + size && mouseY >= top && mouseY < top + 12;
     }
 
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -124,7 +126,10 @@ public class StorageTabView {
         }
 
         List<ClientStorageView.Row> rows = ClientStorageView.rows();
-        int first = scrollRow * columns;
+        // Measured on every frame: the stock and the search change the number
+        // of rows, and an offset past the end showed an empty grid.
+        scroll.measure((rows.size() + columns - 1) / columns, this.rows);
+        int first = scroll.offset() * columns;
         for (int index = 0; index < columns * this.rows; index++) {
             int position = first + index;
             if (position >= rows.size()) {
@@ -143,21 +148,32 @@ public class StorageTabView {
                 // millibuckets stand.
                 amount = amount + row.unit();
             }
-            // Half size, as in AE2: at full size three digits are wider than
-            // the cell and run into the neighbour ("500500500").
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(cellX + 16, cellY + 16);
-            graphics.pose().scale(0.5F, 0.5F);
-            graphics.text(font, amount, -font.width(amount), -font.lineHeight + 1, 0xFFFFFFFF, true);
-            graphics.pose().popMatrix();
+            Widgets.cellAmount(graphics, font, amount, cellX, cellY);
+            // Lit under the cursor, like a slot of the inventory below.
+            if (mouseX >= cellX - 1 && mouseX < cellX + 17 && mouseY >= cellY - 1 && mouseY < cellY + 17) {
+                graphics.fill(cellX, cellY, cellX + 16, cellY + 16, 0x40FFFFFF);
+            }
+        }
+        if (rows.isEmpty() && !search.isEmpty()) {
+            // An empty grid alone does not say whether the search or the
+            // storage is to blame.
+            Component none = Component.translatable("screen.factorynetwork.terminal.search.none");
+            int middle = gridX() + columns * SLOT / 2;
+            int line = gridY() + this.rows * SLOT / 2 - 4;
+            int half = font.width(none) / 2;
+            graphics.fill(middle - half - 4, line - 4, middle + half + 4, line + 12, TerminalScreen.PANE);
+            graphics.text(font, none, middle - half, line, TerminalScreen.TEXT_DIM, false);
         }
 
-        drawScrollbar(graphics);
+        scroll.draw(graphics, mouseX, mouseY);
     }
+
+    /** Wide enough for a letter and the arrow beside it. */
+    private static final int SORT_BUTTON = 16;
 
     /** Where the three sort buttons sit — right next to the search field. */
     private int sortButtonX(int index) {
-        return x + width - 4 - (StorageSort.values().length - index) * 14;
+        return x + width - 4 - (StorageSort.values().length - index) * (SORT_BUTTON + 2);
     }
 
     private void drawSortButtons(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -165,20 +181,15 @@ public class StorageTabView {
             int bx = sortButtonX(candidate.ordinal());
             int by = y + 2;
             boolean active = ClientStorageView.sort() == candidate;
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, WIDGETS, bx, by, 64, active ? 16 : 0, 12, 12, 512, 512);
+            drawSmallButton(graphics, bx, by, mouseX, mouseY);
 
-            // A letter on the button, the direction beneath it.
-            graphics.pose().pushMatrix();
-            // Since 26.1 later strokes lie above earlier ones; no depth step needed.
-            // Light on dark metal: the pressed button was previously labelled
-            // almost black, because it used to be a light button.
+            // A letter on the button, the direction beside it.
             graphics.text(font, candidate.badge(), bx + 3, by + 2,
                     active ? TerminalScreen.TEXT : TerminalScreen.TEXT_DIM, false);
             if (active) {
                 graphics.text(font, ClientStorageView.isDescending() ? "▾" : "▴",
-                        bx + 8, by + 2, TerminalScreen.ACCENT, false);
+                        bx + 9, by + 2, TerminalScreen.ACCENT, false);
             }
-            graphics.pose().popMatrix();
         }
 
         // The search mode, left of the sort buttons. The letter says whether
@@ -187,9 +198,18 @@ public class StorageTabView {
         SearchMode mode = FnClientConfig.searchMode();
         int mx = sortButtonX(-1);
         int my = y + 2;
-        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, WIDGETS, mx, my, 64, 0, 12, 12, 512, 512);
-        graphics.text(font, mode.autoFocus() ? "F" : "S", mx + 3, my + 2,
+        drawSmallButton(graphics, mx, my, mouseX, mouseY);
+        graphics.text(font, mode.autoFocus() ? "F" : "S", mx + 5, my + 2,
                 mode.jeiSync() ? TerminalScreen.ACCENT : TerminalScreen.TEXT, false);
+    }
+
+    /** Dark like the rest of the pane: on the light one the grey letters were unreadable. */
+    private static void drawSmallButton(GuiGraphicsExtractor graphics, int left, int top,
+                                        int mouseX, int mouseY) {
+        graphics.fill(left, top, left + SORT_BUTTON, top + 12, TerminalScreen.PANE_BEVEL);
+        graphics.fill(left + 1, top + 1, left + SORT_BUTTON - 1, top + 11,
+                over(left, top, SORT_BUTTON, mouseX, mouseY)
+                        ? TerminalScreen.BUTTON_HOVER : TerminalScreen.BUTTON);
     }
 
     private void drawSearch(GuiGraphicsExtractor graphics) {
@@ -201,36 +221,13 @@ public class StorageTabView {
         // A selection the language does not understand stays red until it does.
         int colour = search.isEmpty() ? 0xFF6E7A70
                 : ClientStorageView.queryInvalid() ? TerminalScreen.BAD : 0xFFA3D9A5;
-        graphics.pose().pushMatrix();
-        // Since 26.1 later strokes lie above earlier ones; no depth step needed.
-        graphics.text(font, font.plainSubstrByWidth(shown, fieldWidth - 8),
-                x + 5, y + 4, colour, false);
+        // Longer than the field: the end stays visible, that is where one types.
+        String visible = font.plainSubstrByWidth(shown, fieldWidth - 8, !search.isEmpty());
+        graphics.text(font, visible, x + 5, y + 4, colour, false);
         if (searchFocused && (System.currentTimeMillis() / 500) % 2 == 0) {
-            int cursorX = x + 5 + font.width(
-                    font.plainSubstrByWidth(search.toString(), fieldWidth - 8));
+            int cursorX = x + 5 + (search.isEmpty() ? 0 : font.width(visible));
             graphics.fill(cursorX, y + 3, cursorX + 1, y + 12, 0xFFA3D9A5);
         }
-        graphics.pose().popMatrix();
-    }
-
-    private void drawScrollbar(GuiGraphicsExtractor graphics) {
-        int trackX = gridX() + columns * SLOT + 2;
-        int trackY = gridY();
-        int trackH = this.rows * SLOT;
-
-        // One recessed groove over the full height, not a column of tiles: a
-        // track drawn from fifteen-pixel pieces looked like a row of slots.
-        graphics.fill(trackX, trackY, trackX + 12, trackY + trackH, 0xFF2A332E);
-        graphics.fill(trackX + 1, trackY + 1, trackX + 11, trackY + trackH - 1, 0xFF0B0F0D);
-        if (maxScroll() == 0) {
-            return;
-        }
-        int thumbH = 15;
-        int thumbY = trackY + 1 + (trackH - 2 - thumbH) * scrollRow / maxScroll();
-        graphics.fill(trackX + 2, thumbY, trackX + 10, thumbY + thumbH, 0xFF39443D);
-        graphics.fill(trackX + 2, thumbY, trackX + 10, thumbY + 1, 0xFF5D6862);
-        graphics.fill(trackX + 4, thumbY + 6, trackX + 8, thumbY + 7, 0xFF5D6862);
-        graphics.fill(trackX + 4, thumbY + 8, trackX + 8, thumbY + 9, 0xFF5D6862);
     }
 
     /**
@@ -276,14 +273,14 @@ public class StorageTabView {
         // Sort buttons first — they lie within the area of the search field
         for (StorageSort candidate : StorageSort.values()) {
             int bx = sortButtonX(candidate.ordinal());
-            if (mouseX >= bx && mouseX < bx + 12 && mouseY >= y + 2 && mouseY < y + 14) {
+            if (over(bx, y + 2, SORT_BUTTON, mouseX, mouseY)) {
                 ClientStorageView.setSort(candidate);
-                scrollRow = 0;
+                scroll.setOffset(0);
                 return true;
             }
         }
         int modeX = sortButtonX(-1);
-        if (mouseX >= modeX && mouseX < modeX + 12 && mouseY >= y + 2 && mouseY < y + 14) {
+        if (over(modeX, y + 2, SORT_BUTTON, mouseX, mouseY)) {
             SearchMode next = FnClientConfig.searchMode().next();
             FnClientConfig.setSearchMode(next);
             if (next.jeiSync() && ExternalSearch.available()) {
@@ -294,6 +291,11 @@ public class StorageTabView {
         }
         if (mouseX >= x + 2 && mouseX < modeX && mouseY >= y + 2 && mouseY < y + 14) {
             searchFocused = true;
+            // Right-click empties the field, as in JEI's.
+            if (button == 1 && !search.isEmpty()) {
+                search.setLength(0);
+                applySearch();
+            }
             return true;
         }
         searchFocused = false;
@@ -305,7 +307,7 @@ public class StorageTabView {
         if (column < 0 || column >= columns || row < 0 || row >= this.rows) {
             return false;
         }
-        int index = (scrollRow + row) * columns + column;
+        int index = (scroll.offset() + row) * columns + column;
         List<ClientStorageView.Row> rows = ClientStorageView.rows();
 
         ItemStack carried = screen.getMenu().getCarried();
@@ -365,7 +367,7 @@ public class StorageTabView {
         // The sort buttons say what they do, not what lies beneath them.
         for (StorageSort candidate : StorageSort.values()) {
             int bx = sortButtonX(candidate.ordinal());
-            if (mouseX >= bx && mouseX < bx + 12 && mouseY >= y + 2 && mouseY < y + 14) {
+            if (over(bx, y + 2, SORT_BUTTON, mouseX, mouseY)) {
                 graphics.setTooltipForNextFrame(font, List.of(candidate.title(),
                                 Component.translatable("screen.factorynetwork.terminal.sort.hint")
                                         .withStyle(net.minecraft.ChatFormatting.GRAY)),
@@ -374,7 +376,7 @@ public class StorageTabView {
             }
         }
         int modeX = sortButtonX(-1);
-        if (mouseX >= modeX && mouseX < modeX + 12 && mouseY >= y + 2 && mouseY < y + 14) {
+        if (over(modeX, y + 2, SORT_BUTTON, mouseX, mouseY)) {
             graphics.setTooltipForNextFrame(font, List.of(
                             Component.translatable("screen.factorynetwork.terminal.search_mode",
                                     FnClientConfig.searchMode().title()),
@@ -424,7 +426,7 @@ public class StorageTabView {
         if (column < 0 || column >= columns || row < 0 || row >= this.rows) {
             return null;
         }
-        int index = (scrollRow + row) * columns + column;
+        int index = (scroll.offset() + row) * columns + column;
         List<ClientStorageView.Row> rows = ClientStorageView.rows();
         return index >= 0 && index < rows.size() ? rows.get(index) : null;
     }
@@ -433,7 +435,7 @@ public class StorageTabView {
         if (mouseX < x || mouseX > x + width || mouseY < y || mouseY > y + height) {
             return false;
         }
-        scrollRow = Mth.clamp(scrollRow - (int) Math.signum(delta), 0, maxScroll());
+        scroll.wheel(delta, 1);
         return true;
     }
 
@@ -480,6 +482,6 @@ public class StorageTabView {
             ExternalSearch.setText(search.toString());
             lastJeiText = search.toString();
         }
-        scrollRow = 0;
+        scroll.setOffset(0);
     }
 }

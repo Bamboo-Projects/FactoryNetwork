@@ -261,7 +261,13 @@ public class NetworkTabView {
                         ? Bandwidth.total(verbrauch.get(name)) : "";
                 // The last minute as a small line: who stood still, and when.
                 List<Integer> verlauf = verlaeufe.getOrDefault(name, List.of());
-                int spark = verlauf.isEmpty() ? 0 : 60;
+                // The name comes first: in a narrow window the line gets what
+                // is left, and below a quarter of a minute it says nothing.
+                int spark = verlauf.isEmpty() ? 0
+                        : Math.min(60, cw - 10 - font.width(menge) - font.width(name));
+                if (spark < 15) {
+                    spark = 0;
+                }
                 int platz = cw - 6 - font.width(menge) - (spark > 0 ? spark + 4 : 0);
                 graphics.text(font, font.plainSubstrByWidth(name, Math.max(10, platz)),
                         cx, line, colour, false);
@@ -587,6 +593,10 @@ public class NetworkTabView {
                 continue;
             }
             int x = left + (width - count) + i;
+            if (x < left) {
+                // Narrower than the history: the oldest seconds drop out.
+                continue;
+            }
             int bar = Math.max(1, value * height / peak);
             graphics.fill(x, top + height - bar, x + 1, top + height, TerminalScreen.GOOD);
         }
