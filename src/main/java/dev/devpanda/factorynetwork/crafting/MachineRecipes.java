@@ -126,14 +126,18 @@ public final class MachineRecipes implements CraftingPlanner.Recipes<Item> {
         this.byResult = byResult;
     }
 
+    private static final RecipeCache<MachineRecipes> CACHE = new RecipeCache<>();
+
     /**
      * The index of this world's readable machine recipes.
      *
-     * <p>Built once per tick like the crafting-table recipes' index, and for
-     * the same reason: keeping it longer would mean relying on a
-     * {@code /reload} to swap out the recipe manager.
+     * <p>Kept like the crafting-table recipes' index, see {@link RecipeCache}.
      */
     public static MachineRecipes of(Level level) {
+        return CACHE.get(level.getRecipeManager().getRecipes(), () -> build(level));
+    }
+
+    private static MachineRecipes build(Level level) {
         Map<Item, List<CraftingPlanner.Recipe<Item>>> byResult = new HashMap<>();
         collectCooking(level, RecipeType.SMELTING, SMELTING, byResult);
         collectCooking(level, RecipeType.BLASTING, BLASTING, byResult);

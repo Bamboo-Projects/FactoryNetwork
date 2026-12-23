@@ -896,28 +896,10 @@ public class ControllerBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    /**
-     * The recipe lookup for this tick.
-     *
-     * <p>Built once per tick and then used for all jobs and all nodes of their
-     * recipe trees. Keeping it longer would mean relying on a {@code /reload}
-     * swapping out the recipe manager — and that is not a promise, but
-     * internals.
-     */
-    private dev.devpanda.factorynetwork.crafting.RecipeLookup handCache;
-    private dev.devpanda.factorynetwork.crafting.MachineRecipes machineCache;
-    private long recipeCacheTick = Long.MIN_VALUE;
-
     private dev.devpanda.factorynetwork.crafting.DeclaredRecipes declaredCache;
     private Program declaredFrom;
 
     private void refreshRecipes() {
-        long now = level.getGameTime();
-        if (handCache == null || recipeCacheTick != now) {
-            handCache = dev.devpanda.factorynetwork.crafting.RecipeLookup.of(level);
-            machineCache = dev.devpanda.factorynetwork.crafting.MachineRecipes.of(level);
-            recipeCacheTick = now;
-        }
         // The declared recipes hang on the program and not on the tick: they
         // change only on adoption. The running program is already compiled
         // anyway — reading it again would be the most expensive way to an
@@ -942,7 +924,8 @@ public class ControllerBlockEntity extends BlockEntity {
             net.minecraft.world.item.Item> recipes() {
         refreshRecipes();
         return dev.devpanda.factorynetwork.crafting.CraftingPlanner.anyOf(
-                handCache, machineCache, declaredCache);
+                dev.devpanda.factorynetwork.crafting.RecipeLookup.of(level),
+                dev.devpanda.factorynetwork.crafting.MachineRecipes.of(level), declaredCache);
     }
 
     /** Whether there is any recipe for this item at all — in one of the sources. */

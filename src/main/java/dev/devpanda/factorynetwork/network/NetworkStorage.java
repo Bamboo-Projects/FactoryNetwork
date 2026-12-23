@@ -62,8 +62,37 @@ public final class NetworkStorage implements ResourceStore {
     private final Map<ItemKey, List<Holder>> holders = new java.util.HashMap<>();
 
     /**
+     * The index summed by item, or {@code null} until someone asks.
+     *
+     * <p>{@link #count(Item)} is what conditions, {@code maintain} and
+     * displays ask, often every tick; walking the whole index for each of
+     * them grew with the store. Built in one pass on first use, then kept up
+     * to date with the index; a rebuild of the index drops it.
+     */
+    private Map<Item, Long> sums;
+
+    private Map<Item, Long> sums() {
+        Map<ItemKey, Long> stock = index();
+        if (sums == null) {
+            // Linked: byItem() lists the items in the order of the stock.
+            Map<Item, Long> built = new LinkedHashMap<>();
+            stock.forEach((key, count) -> built.merge(key.item(), count, Long::sum));
+            sums = built;
+        }
+        return sums;
+    }
+
+    /** Folds a change of the index into the sums, if they are built. */
+    private void addToSum(Item item, long delta) {
+        if (sums != null && delta != 0) {
+            // Every sort in the index counts at least one: zero means gone.
+            sums.merge(item, delta, (before, change) -> before + change > 0 ? before + change : null);
+        }
+    }
+
+    /**
      * The sorts that changed since {@link #drainChanges}, or {@code null} when
-     * more changed than can be named (a cell pulled, a bus refreshed).
+     * more changed than can be named (a cell pulled, the network rebuilt).
      */
     private java.util.Set<ItemKey> changed = null;
     /** The state of the drives when the index was built. */
@@ -111,21 +140,40 @@ public final class NetworkStorage implements ResourceStore {
      * Re-reads the foreign inventories — once per tick.
      *
      * <p>A chest changes without the network, and it tells no one. So the
-     * controller checks; here the index is discarded only when something has
-     * really changed, so that not every tick recounts all cells.
+     * controller checks, and what changed is folded into the index. Discarding
+     * it instead recounted every cell for one stack in one chest, and with a
+     * busy chest every tick.
      *
      * @return whether something has changed
      */
     public boolean refreshBuses() {
         boolean changed = false;
         for (StorageBus bus : buses) {
-            changed |= bus.refresh();
+            Map<ItemKey, Long> difference = bus.refresh();
+            changed |= !difference.isEmpty();
+            // An index that is stale anyway gets rebuilt from the bus's new
+            // contents on the next question.
+            if (indexValid) {
+                difference.forEach(this::fold);
+            }
         }
         if (changed) {
-            indexValid = false;
             onChange.run();
         }
         return changed;
+    }
+
+    /** Folds a change that already happened elsewhere into the index. */
+    private void fold(ItemKey item, long delta) {
+        long before = index.getOrDefault(item, 0L);
+        long after = Math.max(0, before + delta);
+        if (after > 0) {
+            index.put(item, after);
+        } else {
+            index.remove(item);
+        }
+        addToSum(item.item(), after - before);
+        noteChanged(item);
     }
 
     /** The buses, in the order in which things are stored. */
@@ -162,6 +210,7 @@ public final class NetworkStorage implements ResourceStore {
     private void rebuildIndex() {
         index.clear();
         holders.clear();
+        sums = null;
         List<CellInventory<ItemKey>> all = cells();
         for (int i = 0; i < all.size(); i++) {
             Holder holder = new Holder(all.get(i), cellOwners.get(i));
@@ -363,6 +412,7 @@ public final class NetworkStorage implements ResourceStore {
         }
         if (left < count) {
             stock.merge(item, count - left, Long::sum);
+            addToSum(item.item(), count - left);
             noteChanged(item);
             if (touchedBus || left < afterCells) {
                 // A bus took part: what it holds is not one drive's matter.
@@ -404,6 +454,10 @@ public final class NetworkStorage implements ResourceStore {
             }
         }
         long fromCells = taken;
+        // What leaves the index. A chest filled since the last read gives more
+        // than was counted for it; taking that off as well would cost another
+        // chest its share of the stock.
+        long counted = taken;
         // From the foreign inventories only once the cells are empty. What
         // lies in a chest often has a reason — a Drawer as a buffer, a
         // reserve for the hand. The cells belong to the network and are the
@@ -412,10 +466,14 @@ public final class NetworkStorage implements ResourceStore {
             if (taken >= count) {
                 break;
             }
+            long known = bus.contents().getOrDefault(item, 0L);
             taken += bus.extract(item, count - taken);
+            counted += known - bus.contents().getOrDefault(item, 0L);
         }
         if (taken > 0) {
-            long rest = stock.getOrDefault(item, 0L) - taken;
+            long before = stock.getOrDefault(item, 0L);
+            long rest = before - counted;
+            addToSum(item.item(), Math.max(rest, 0) - before);
             if (rest > 0) {
                 stock.put(item, rest);
             } else {
@@ -443,13 +501,7 @@ public final class NetworkStorage implements ResourceStore {
      * a question for the stock, not a question of grammar.
      */
     public long count(Item item) {
-        long found = 0;
-        for (Map.Entry<ItemKey, Long> entry : index().entrySet()) {
-            if (entry.getKey().item() == item) {
-                found += entry.getValue();
-            }
-        }
-        return found;
+        return sums().getOrDefault(item, 0L);
     }
 
     /**
@@ -461,9 +513,7 @@ public final class NetworkStorage implements ResourceStore {
      * {@link #contents()}.
      */
     public Map<Item, Long> byItem() {
-        Map<Item, Long> found = new LinkedHashMap<>();
-        index().forEach((key, count) -> found.merge(key.item(), count, Long::sum));
-        return found;
+        return new LinkedHashMap<>(sums());
     }
 
     /** Stores it as if the item had no data of its own. */
@@ -532,7 +582,10 @@ public final class NetworkStorage implements ResourceStore {
         }
         stock.clear();
         holders.clear();
+        sums = null;
         changed = null;
+        // The chests on the buses keep their contents, and those still count.
+        indexValid = false;
         markChanged();
     }
 

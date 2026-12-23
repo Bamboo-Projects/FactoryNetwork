@@ -7020,6 +7020,112 @@ public final class FactoryNetworkGameTests {
         helper.succeed();
     }
 
+    /**
+     * A chest on a bus that changes is folded into the stock, not a reason to
+     * recount every cell.
+     *
+     * <p>Two things are checked: the changed sorts can be named afterwards
+     * (a recount cannot, it answers {@code null}), and the folded stock is
+     * exactly what a recount gives. The sort that lies in a cell <b>and</b>
+     * in the chest is the one that goes wrong first.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void achangedBusChestIsFoldedIntoTheStock(GameTestHelper helper) {
+        BlockPos controller = buildSetup(helper);
+        ControllerBlockEntity entity = controllerAt(helper, controller);
+        helper.assertTrue(entity.deploy("""
+                store quarry_output {
+                }"""), "Das Programm wurde nicht übernommen");
+        entity.rebuildNetwork();
+        if (!(helper.getBlockEntity(controller.east().north().north())
+                instanceof ChestBlockEntity chest)) {
+            helper.fail("Keine Kiste als Speicher");
+            return;
+        }
+        var storage = entity.storage();
+        storage.insert(Items.IRON_INGOT, 40);
+        chest.setItem(0, named("a"));
+        chest.setItem(1, new ItemStack(Items.IRON_INGOT, 8));
+        storage.refreshBuses();
+        helper.assertValueEqual(storage.count(Items.IRON_INGOT), 48L, "Zelle und Kiste zusammen");
+
+        java.util.function.BiConsumer<String, java.util.Set<dev.devpanda.factorynetwork.storage.ItemKey>> step =
+                (when, expected) -> {
+                    storage.drainChanges();
+                    storage.refreshBuses();
+                    helper.assertValueEqual(storage.drainChanges(), expected, "geänderte Sorten " + when);
+                    var folded = storage.contents();
+                    var byItem = storage.byItem();
+                    long iron = storage.count(Items.IRON_INGOT);
+                    // Setting the same drives again forces a recount.
+                    entity.rebuildNetwork();
+                    helper.assertValueEqual(folded, storage.contents(), "Bestand " + when);
+                    helper.assertValueEqual(byItem, storage.byItem(), "Summen " + when);
+                    helper.assertValueEqual(iron, storage.count(Items.IRON_INGOT), "Eisen " + when);
+                };
+        var iron = dev.devpanda.factorynetwork.storage.ItemKey.bare(Items.IRON_INGOT);
+        var dirt = dev.devpanda.factorynetwork.storage.ItemKey.bare(Items.DIRT);
+        step.accept("ohne Änderung", java.util.Set.of());
+        chest.setItem(1, new ItemStack(Items.IRON_INGOT, 3));
+        step.accept("nach dem Entnehmen", java.util.Set.of(iron));
+        chest.setItem(1, ItemStack.EMPTY);
+        chest.setItem(2, new ItemStack(Items.DIRT, 5));
+        step.accept("nach dem Tausch", java.util.Set.of(iron, dirt));
+        chest.setItem(0, named("b"));
+        step.accept("nach dem Wechsel der Variante", java.util.Set.of(key("a"), key("b")));
+        chest.clearContent();
+        step.accept("nach dem Leeren", java.util.Set.of(key("b"), dirt));
+        helper.assertValueEqual(storage.count(Items.IRON_INGOT), 40L, "die Zelle behält ihr Eisen");
+        helper.succeed();
+    }
+
+    /**
+     * Two chests, and the first gives more than was last read there: the
+     * second one's share must stay in the stock.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void whatOneBusGivesExtraDoesNotCostTheOther(GameTestHelper helper) {
+        BlockPos controller = bareSetup(helper);
+        ControllerBlockEntity entity = controllerAt(helper, controller);
+        helper.assertTrue(entity.deploy("""
+                store quarry_output {
+                    priority 10
+                }
+
+                store depot {
+                }"""), "Das Programm wurde nicht übernommen");
+        if (!(helper.getBlockEntity(controller.east().north().north()) instanceof ChestBlockEntity first)
+                || !(helper.getBlockEntity(controller.east().south().south()) instanceof ChestBlockEntity second)) {
+            helper.fail("Kisten fehlen");
+            return;
+        }
+        first.setItem(0, new ItemStack(Items.IRON_ORE, 5));
+        second.setItem(0, new ItemStack(Items.IRON_ORE, 5));
+        entity.rebuildNetwork();
+        var storage = entity.storage();
+        helper.assertValueEqual(storage.count(Items.IRON_ORE), 10L, "beide Kisten");
+        // Filled behind the network's back, in the same tick.
+        first.setItem(0, new ItemStack(Items.IRON_ORE, 8));
+        helper.assertValueEqual(storage.extract(Items.IRON_ORE, 8), 8L, "die erste gibt acht");
+        storage.refreshBuses();
+        helper.assertValueEqual(storage.count(Items.IRON_ORE), 5L, "die zweite hat noch ihre fünf");
+        helper.succeed();
+    }
+
+    /** The recipe index stays as long as the recipes do; every waiting job used to rebuild it each second. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void theRecipeIndexIsKept(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var hand = dev.devpanda.factorynetwork.crafting.RecipeLookup.of(level);
+        helper.assertTrue(hand == dev.devpanda.factorynetwork.crafting.RecipeLookup.of(level),
+                "Der Rezeptindex wird bei jeder Frage neu gebaut");
+        helper.assertTrue(hand.known(Items.CHEST), "Die Truhe fehlt im Index");
+        helper.assertTrue(dev.devpanda.factorynetwork.crafting.MachineRecipes.of(level)
+                        == dev.devpanda.factorynetwork.crafting.MachineRecipes.of(level),
+                "Der Maschinenindex wird bei jeder Frage neu gebaut");
+        helper.succeed();
+    }
+
     /** A diamond pickaxe with a name. */
     private static ItemStack named(String name) {
         ItemStack stack = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);

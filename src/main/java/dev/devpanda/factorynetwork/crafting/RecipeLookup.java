@@ -36,9 +36,8 @@ import java.util.function.ToLongFunction;
  *
  * <p><b>An index, not a search.</b> A pack's recipe list has a five-digit
  * length, and the planner queries it for every node of a recipe tree. So it is
- * ordered once by result and then looked up. The index lives exactly one tick:
- * invalidating it by hand after a {@code /reload} would mean relying on
- * internals that are no guarantee.
+ * ordered once by result and then looked up. The index lives as long as the
+ * game's recipes, see {@link RecipeCache}.
  */
 public final class RecipeLookup implements CraftingPlanner.Recipes<Item> {
 
@@ -48,8 +47,14 @@ public final class RecipeLookup implements CraftingPlanner.Recipes<Item> {
         this.byResult = byResult;
     }
 
+    private static final RecipeCache<RecipeLookup> CACHE = new RecipeCache<>();
+
     /** The index of what the fabricator can do. */
     public static RecipeLookup of(Level level) {
+        return CACHE.get(level.getRecipeManager().getRecipes(), () -> build(level));
+    }
+
+    private static RecipeLookup build(Level level) {
         HolderLookup.Provider registries = level.registryAccess();
         Map<Item, List<CraftingPlanner.Recipe<Item>>> byResult = new HashMap<>();
         for (RecipeHolder<CraftingRecipe> holder
