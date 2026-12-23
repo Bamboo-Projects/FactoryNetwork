@@ -64,7 +64,12 @@ public final class DisplayValues {
      * @param item the item behind it, or {@code null} for a fluid — a fluid
      *             has no item whose icon could stand there
      */
-    private record Stock(String name, long amount, Item item) {
+    private record Stock(java.util.function.Supplier<String> naming, long amount, Item item) {
+
+        /** Asked only for the few entries that are shown, not for the whole store. */
+        String name() {
+            return naming.get();
+        }
     }
 
     private final FactoryGraph graph;
@@ -275,7 +280,7 @@ public final class DisplayValues {
         List<Stock> found = new ArrayList<>(contents.size());
         contents.forEach((key, amount) -> {
             if (amount > 0) {
-                found.add(new Stock(naming.apply(key), amount, icon.apply(key)));
+                found.add(new Stock(() -> naming.apply(key), amount, icon.apply(key)));
             }
         });
         return found;

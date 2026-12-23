@@ -181,9 +181,10 @@ public final class StorageBus {
     /**
      * Reads the inventory afresh.
      *
-     * @return whether anything changed
+     * @return how much each sort gained or lost since the last read; empty
+     *         when nothing changed
      */
-    public boolean refresh() {
+    public Map<ItemKey, Long> refresh() {
         IItemHandler handler = access.get();
         Map<ItemKey, Long> found = new LinkedHashMap<>();
         if (handler != null) {
@@ -195,10 +196,22 @@ public final class StorageBus {
             }
         }
         if (found.equals(contents)) {
-            return false;
+            return Map.of();
         }
+        Map<ItemKey, Long> difference = new LinkedHashMap<>();
+        found.forEach((item, count) -> {
+            long delta = count - contents.getOrDefault(item, 0L);
+            if (delta != 0) {
+                difference.put(item, delta);
+            }
+        });
+        contents.forEach((item, count) -> {
+            if (!found.containsKey(item)) {
+                difference.put(item, -count);
+            }
+        });
         contents.clear();
         contents.putAll(found);
-        return true;
+        return difference;
     }
 }

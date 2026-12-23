@@ -84,7 +84,8 @@ public final class NetworkStorage implements ResourceStore {
     private Map<Item, Group> groups() {
         Map<ItemKey, Long> stock = index();
         if (groups == null) {
-            Map<Item, Group> built = new java.util.HashMap<>();
+            // Linked: byItem() lists the items in the order of the stock.
+            Map<Item, Group> built = new LinkedHashMap<>();
             Item lastItem = null;
             Group last = null;
             for (Map.Entry<ItemKey, Long> entry : stock.entrySet()) {
@@ -126,15 +127,24 @@ public final class NetworkStorage implements ResourceStore {
             Group group = groups.get(key.item());
             if (group != null) {
                 group.total += delta;
-                // An item with no sort left keeps its group at zero until
-                // the next rebuild; the answers are the same either way.
                 if (group.sorts != null) {
                     group.sorts.remove(key);
+                }
+                // Every sort in the index counts at least one, so zero means
+                // the item is gone.
+                if (group.total <= 0) {
+                    groups.remove(key.item());
                 }
             }
             return;
         }
-        Group group = groups.computeIfAbsent(key.item(), item -> new Group());
+        Group group = groups.computeIfAbsent(key.item(), item -> {
+            // No group means no sort so far: this one is all there is, and
+            // sortsOf need not search the index for others.
+            Group fresh = new Group();
+            fresh.sorts = new java.util.LinkedHashSet<>();
+            return fresh;
+        });
         group.total += delta;
         if (group.sorts != null) {
             group.sorts.add(key);
@@ -143,7 +153,7 @@ public final class NetworkStorage implements ResourceStore {
 
     /**
      * The sorts that changed since {@link #drainChanges}, or {@code null} when
-     * more changed than can be named (a cell pulled, a bus refreshed).
+     * more changed than can be named (a cell pulled, the network rebuilt).
      */
     private java.util.Set<ItemKey> changed = null;
     /** The state of the drives when the index was built. */
@@ -191,21 +201,40 @@ public final class NetworkStorage implements ResourceStore {
      * Re-reads the foreign inventories — once per tick.
      *
      * <p>A chest changes without the network, and it tells no one. So the
-     * controller checks; here the index is discarded only when something has
-     * really changed, so that not every tick recounts all cells.
+     * controller checks, and what changed is folded into the index. Discarding
+     * it instead recounted every cell for one stack in one chest: 8 ms at
+     * 50,000 sorts, and with a busy chest every tick.
      *
      * @return whether something has changed
      */
     public boolean refreshBuses() {
         boolean changed = false;
         for (StorageBus bus : buses) {
-            changed |= bus.refresh();
+            Map<ItemKey, Long> difference = bus.refresh();
+            changed |= !difference.isEmpty();
+            // An index that is stale anyway gets rebuilt from the bus's new
+            // contents on the next question.
+            if (indexValid) {
+                difference.forEach(this::fold);
+            }
         }
         if (changed) {
-            indexValid = false;
             onChange.run();
         }
         return changed;
+    }
+
+    /** Folds a change that already happened elsewhere into the index. */
+    private void fold(ItemKey item, long delta) {
+        long before = index.getOrDefault(item, 0L);
+        long after = Math.max(0, before + delta);
+        if (after > 0) {
+            index.put(item, after);
+        } else {
+            index.remove(item);
+        }
+        regroup(item, after - before, after <= 0);
+        noteChanged(item);
     }
 
     /** The buses, in the order in which things are stored. */
@@ -486,6 +515,10 @@ public final class NetworkStorage implements ResourceStore {
             }
         }
         long fromCells = taken;
+        // What leaves the index. A chest filled since the last read gives more
+        // than was counted for it; taking that off as well would cost another
+        // chest its share of the stock.
+        long counted = taken;
         // From the foreign inventories only once the cells are empty. What
         // lies in a chest often has a reason — a Drawer as a buffer, a
         // reserve for the hand. The cells belong to the network and are the
@@ -494,11 +527,13 @@ public final class NetworkStorage implements ResourceStore {
             if (taken >= count) {
                 break;
             }
+            long known = bus.contents().getOrDefault(item, 0L);
             taken += bus.extract(item, count - taken);
+            counted += known - bus.contents().getOrDefault(item, 0L);
         }
         if (taken > 0) {
             long before = stock.getOrDefault(item, 0L);
-            long rest = before - taken;
+            long rest = before - counted;
             if (rest > 0) {
                 stock.put(item, rest);
             } else {
@@ -623,7 +658,7 @@ public final class NetworkStorage implements ResourceStore {
      */
     public Map<Item, Long> byItem() {
         Map<Item, Long> found = new LinkedHashMap<>();
-        index().forEach((key, count) -> found.merge(key.item(), count, Long::sum));
+        groups().forEach((item, group) -> found.put(item, group.total));
         return found;
     }
 
@@ -695,6 +730,8 @@ public final class NetworkStorage implements ResourceStore {
         holders.clear();
         groups = null;
         changed = null;
+        // The chests on the buses keep their contents, and those still count.
+        indexValid = false;
         markChanged();
     }
 
