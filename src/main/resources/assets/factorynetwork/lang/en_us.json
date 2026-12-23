@@ -154,6 +154,7 @@
   "screen.factorynetwork.terminal.log.copied_line": "Line copied.",
   "screen.factorynetwork.terminal.log.cleared": "Log cleared.",
   "screen.factorynetwork.terminal.search": "Search… (@mod)",
+  "screen.factorynetwork.terminal.search.none": "Nothing matches the search",
   "screen.factorynetwork.terminal.storage.summary": "%s types · %s items",
   "screen.factorynetwork.terminal.storage.truncated": "showing %s of %s types — search for more",
   "screen.factorynetwork.terminal.network.traffic": "Traffic",

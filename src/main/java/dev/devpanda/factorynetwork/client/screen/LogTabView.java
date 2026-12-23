@@ -32,11 +32,6 @@ public class LogTabView {
 
     private static final int LINE = 10;
 
-    /** Width of a filter button. */
-    private static final int FILTER = 40;
-
-    /** The gap between the time and the text. */
-    private static final int TIME_WIDTH = 34;
 
     /**
      * The time of day, without a date.
@@ -77,12 +72,25 @@ public class LogTabView {
     /** By how many lines the view has been scrolled up. */
     private int scroll;
 
+    /** The bar counts from the oldest line, {@link #scroll} from the newest. */
+    private final PaneScroll bar;
+
     public LogTabView(Font font, int x, int y, int width, int height) {
         this.font = font;
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
+        this.bar = new PaneScroll(x + width - PaneScroll.SLIM, y, PaneScroll.SLIM, height,
+                this::scrollToOldest);
+    }
+
+    private void scrollToOldest(int offset) {
+        scroll = bar.max() - offset;
+    }
+
+    PaneScroll scroll() {
+        return bar;
     }
 
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -101,8 +109,24 @@ public class LogTabView {
         }
 
         int room = (y + height - line) / LINE;
-        int first = Math.max(0, visible.size() - room - scroll);
-        int last = Math.min(visible.size(), first + room);
+        // The oldest page holds fewer entries where date lines take rows;
+        // counted without them, the first lines could never be reached.
+        int page = Math.min(visible.size(), room);
+        if (page < visible.size()) {
+            while (page > 1 && linesNeeded(visible, 0, page, true) > room) {
+                page--;
+            }
+        }
+        bar.measure(visible.size(), page);
+        scroll = Math.max(0, Math.min(bar.max(), scroll));
+        bar.setOffset(bar.max() - scroll);
+        int last = Math.max(0, visible.size() - scroll);
+        int first = Math.max(0, last - room);
+        // A date line takes a row too; without counting it the newest line
+        // ended up under the status row.
+        while (first < last && linesNeeded(visible, first, last, scroll > 0) > room) {
+            first++;
+        }
         String lastDay = "";
         for (int i = first; i < last; i++) {
             LogStatePacket.Line entry = visible.get(i);
@@ -119,6 +143,47 @@ public class LogTabView {
             line = renderEntry(graphics, line, entry);
         }
         renderNote(graphics);
+        if (bar.max() > 0) {
+            bar.draw(graphics, mouseX, mouseY);
+        }
+    }
+
+    /** Rows the entries from {@code first} to {@code last} take, date lines included. */
+    private int linesNeeded(List<LogStatePacket.Line> visible, int first, int last,
+                            boolean scrolled) {
+        int lines = last - first;
+        String lastDay = "";
+        for (int i = first; i < last; i++) {
+            String day = format(visible.get(i).time(), DAY);
+            if (!day.equals(lastDay)) {
+                if (i > first || scrolled) {
+                    lines++;
+                }
+                lastDay = day;
+            }
+        }
+        return lines;
+    }
+
+    /** A line cut at the edge is whole on hover: errors are the longest ones. */
+    public void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (mouseX < x || mouseX >= x + width - PaneScroll.SLIM - 3) {
+            return;
+        }
+        for (Row row : rows) {
+            if (mouseY >= row.top() && mouseY < row.top() + LINE
+                    && font.width(row.entry().text()) > textRoom(row.entry())) {
+                graphics.renderTooltip(font,
+                        font.split(Component.literal(row.entry().text()), 240), mouseX, mouseY);
+                return;
+            }
+        }
+    }
+
+    /** How wide the message of a line may be, right of the time and the origin. */
+    private int textRoom(LogStatePacket.Line entry) {
+        String source = entry.source().isBlank() ? "" : "[" + entry.source() + "] ";
+        return Math.max(20, width - PaneScroll.SLIM - 6 - font.width("00:00:00") - 5 - font.width(source));
     }
 
     /** The feedback at the bottom, for a few seconds. */
@@ -135,7 +200,8 @@ public class LogTabView {
         graphics.drawString(font, format(entry.time(), CLOCK), x + 3, line,
                 TerminalScreen.TEXT_FAINT, false);
 
-        int textX = x + 3 + TIME_WIDTH;
+        // Measured: a fixed width was narrower than the time in this font.
+        int textX = x + 3 + font.width("00:00:00") + 5;
         // The origin in brackets in front, muted: it is the information you
         // search for, not the one you read.
         if (!entry.source().isBlank()) {
@@ -143,8 +209,7 @@ public class LogTabView {
             graphics.drawString(font, source, textX, line, TerminalScreen.TEXT_DIM, false);
             textX += font.width(source);
         }
-        int room = x + width - 3 - textX;
-        graphics.drawString(font, font.plainSubstrByWidth(entry.text(), Math.max(20, room)),
+        graphics.drawString(font, font.plainSubstrByWidth(entry.text(), textRoom(entry)),
                 textX, line, colourOf(level), false);
         return line + LINE;
     }
@@ -157,7 +222,7 @@ public class LogTabView {
             case DEBUG -> TerminalScreen.TEXT_FAINT;
             case INFO -> TerminalScreen.TEXT;
             case WARN -> TerminalScreen.WARN;
-            case ERROR -> 0xE05C5C;
+            case ERROR -> 0xFFE05C5C;
         };
     }
 
@@ -173,33 +238,44 @@ public class LogTabView {
         int left = x + 3;
         for (LogLevel level : LogLevel.values()) {
             boolean active = ClientLogState.minimum() == level;
-            boolean hovered = mouseX >= left && mouseX < left + FILTER
-                    && mouseY >= line - 1 && mouseY < line + 9;
-            graphics.fill(left, line - 1, left + FILTER, line + 9,
-                    hovered ? TerminalScreen.BUTTON_HOVER : TerminalScreen.BUTTON);
             long count = ClientLogState.count(level);
             String label = Component.translatable(
                     "screen.factorynetwork.terminal.log." + level.key()).getString();
             if (count > 0) {
                 label = label + " " + count;
             }
-            graphics.drawString(font, font.plainSubstrByWidth(label, FILTER - 4),
-                    left + 2, line, active ? TerminalScreen.ACCENT : TerminalScreen.TEXT_DIM,
+            // As wide as the label: a fixed width cut "Warning" to "Warnin".
+            int wide = font.width(label) + 6;
+            boolean hovered = mouseX >= left && mouseX < left + wide
+                    && mouseY >= line - 1 && mouseY < line + 9;
+            graphics.fill(left, line - 1, left + wide, line + 9,
+                    hovered ? TerminalScreen.BUTTON_HOVER : TerminalScreen.BUTTON);
+            graphics.drawString(font, label,
+                    left + 3, line, active ? TerminalScreen.ACCENT : TerminalScreen.TEXT_DIM,
                     false);
-            filters.add(new Filter(left, line - 1, level));
-            left += FILTER + 2;
+            filters.add(new Filter(left, line - 1, wide, level));
+            left += wide + 2;
         }
 
         // Right-aligned and away from the filters: "Clear" is the only button
         // here that takes something away, and it should not sit next to the
-        // one you press often.
-        int right = x + width - 3;
+        // one you press often. In a narrow window they would touch the
+        // filters; then they get a row of their own.
+        int actionsWide = PaneScroll.SLIM + actionWidth("clear") + 2 + actionWidth("copy");
+        if (left + 4 > x + width - 3 - actionsWide) {
+            line += LINE + 2;
+        }
+        int right = x + width - PaneScroll.SLIM - 3;
         right = renderAction(graphics, right, line, "clear", mouseX, mouseY);
         renderAction(graphics, right - 2, line, "copy", mouseX, mouseY);
         return line + LINE + 4;
     }
 
     /** A button on the right; returns where the next one may end. */
+    private int actionWidth(String key) {
+        return font.width(Component.translatable("screen.factorynetwork.terminal.log." + key)) + 6;
+    }
+
     private int renderAction(GuiGraphics graphics, int right, int line,
                              String key, int mouseX, int mouseY) {
         String label = Component.translatable(
@@ -277,9 +353,7 @@ public class LogTabView {
     }
 
     public boolean mouseScrolled(double delta) {
-        int room = Math.max(1, (height - 20) / LINE);
-        int max = Math.max(0, ClientLogState.visible().size() - room);
-        scroll = Math.max(0, Math.min(max, scroll + (int) Math.signum(delta)));
+        scroll = Math.max(0, Math.min(bar.max(), scroll + (int) Math.signum(delta)));
         return true;
     }
 
@@ -302,10 +376,10 @@ public class LogTabView {
     }
 
     /** A filter button, remembered for the click. */
-    private record Filter(int left, int top, LogLevel level) {
+    private record Filter(int left, int top, int wide, LogLevel level) {
 
         boolean hit(double mouseX, double mouseY) {
-            return mouseX >= left && mouseX < left + FILTER
+            return mouseX >= left && mouseX < left + wide
                     && mouseY >= top && mouseY < top + 10;
         }
     }

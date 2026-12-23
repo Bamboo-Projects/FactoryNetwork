@@ -31,6 +31,7 @@ public class DashboardsTabView {
     private final int y;
     private final int width;
     private final int height;
+    private final PaneScroll scroll;
     private final List<Hit> hits = new ArrayList<>();
 
     /** A button at its place, remembered for the click. */
@@ -47,6 +48,21 @@ public class DashboardsTabView {
         this.y = y;
         this.width = width;
         this.height = height;
+        this.scroll = new PaneScroll(x + width - PaneScroll.SLIM, y, PaneScroll.SLIM, height);
+    }
+
+    PaneScroll scroll() {
+        return scroll;
+    }
+
+    public boolean mouseScrolled(double delta) {
+        scroll.wheel(delta, 2 * LINE);
+        return true;
+    }
+
+    /** Whether a line at this height shows at all; the rest is only counted. */
+    private boolean visible(int top, int tall) {
+        return top + tall > y && top < y + height;
     }
 
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -56,27 +72,53 @@ public class DashboardsTabView {
             graphics.drawString(font, Component.translatable(
                             "screen.factorynetwork.terminal.dashboards.none"),
                     x + 3, y + 3, 0x8B8B8B, false);
+            scroll.measure(0, height);
             return;
         }
 
-        int line = y + 3;
+        // Clipped, otherwise half a line would stand over the tab labels.
+        graphics.enableScissor(x, y, x + width, y + height);
+        try {
+            int end = renderPanels(graphics, panels, y + 3 - scroll.offset(), mouseX, mouseY);
+            scroll.measure(end + scroll.offset() - y, height);
+        } finally {
+            graphics.disableScissor();
+        }
+        if (scroll.max() > 0) {
+            scroll.draw(graphics, mouseX, mouseY);
+        }
+    }
+
+    /** Draws the displays from {@code line} on; returns where they end. */
+    private int renderPanels(GuiGraphics graphics, List<DisplayStatePacket.Panel> panels,
+                             int line, int mouseX, int mouseY) {
         for (DisplayStatePacket.Panel panel : panels) {
-            if (line > y + height - LINE) {
-                break;
-            }
-            graphics.drawString(font, "§8" + panel.name(), x + 3, line,
+            // The name as a heading with a rule, like the columns of the
+            // network tab: in dark grey alone it could hardly be read.
+            int right = x + width - PaneScroll.SLIM - 3;
+            graphics.drawString(font, font.plainSubstrByWidth(panel.name(), right - x - 3), x + 3, line,
                     TerminalScreen.TEXT_DIM, false);
-            line += LINE + 1;
-            for (int i = 0; i < panel.lines().size() && line <= y + height - LINE; i++) {
+            graphics.fill(x + 3, line + LINE, right, line + LINE + 1, 0x22FFFFFF);
+            line += LINE + 4;
+            for (int i = 0; i < panel.lines().size(); i++) {
                 String content = panel.lines().get(i);
                 final int lineIndex = i;
                 DisplayStatePacket.Button button = panel.buttons().stream()
                         .filter(candidate -> candidate.line() == lineIndex)
                         .findFirst().orElse(null);
-                int textWidth = font.width(content);
+                if (!visible(line - 1, LINE)) {
+                    line += LINE;
+                    continue;
+                }
                 if (button != null) {
+                    // Without the wall's dark grey: on a button here it read
+                    // as switched off.
+                    content = font.plainSubstrByWidth(
+                            net.minecraft.ChatFormatting.stripFormatting(content), width - 18);
+                    int textWidth = font.width(content);
                     boolean hovered = mouseX >= x + 6 && mouseX < x + 9 + textWidth
-                            && mouseY >= line - 1 && mouseY < line + LINE - 1;
+                            && mouseY >= line - 1 && mouseY < line + LINE - 1
+                            && mouseY >= y && mouseY < y + height;
                     graphics.fill(x + 6, line - 1, x + 9 + textWidth, line + 9,
                             hovered ? TerminalScreen.BUTTON_HOVER : TerminalScreen.BUTTON);
                     // The line is what gets hit, the entry is what gets sent.
@@ -84,16 +126,20 @@ public class DashboardsTabView {
                             button.entry()));
                     graphics.drawString(font, content, x + 8, line, TerminalScreen.TEXT, false);
                 } else {
-                    graphics.drawString(font, font.plainSubstrByWidth(content, width - 12),
+                    graphics.drawString(font, font.plainSubstrByWidth(content, width - 16),
                             x + 6, line, TerminalScreen.TEXT, false);
                 }
                 line += LINE;
             }
-            line += 4;
+            line += 6;
         }
+        return line;
     }
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (mouseY < y || mouseY >= y + height) {
+            return false;
+        }
         for (Hit hit : hits) {
             if (hit.covers(mouseX, mouseY)) {
                 PacketDistributor.sendToServer(

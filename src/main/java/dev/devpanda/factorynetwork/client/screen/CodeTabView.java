@@ -277,14 +277,13 @@ public class CodeTabView {
         editor.render(graphics, openProblems);
 
         int footerY = y + height - FOOTER + 3;
-        String shown = ClientDeployState.hasMessage() ? ClientDeployState.message() : status;
+        String shown = footerText();
         int colour = ClientDeployState.hasMessage()
                 ? ClientDeployState.wasAccepted() ? TerminalScreen.GOOD : TerminalScreen.BAD
                 : statusColour;
         // The marker takes precedence: it is the answer to a gesture that
         // just happened.
         if (located != null) {
-            shown = located.getString();
             colour = TerminalScreen.ACCENT;
         }
         graphics.drawString(font,
@@ -299,6 +298,13 @@ public class CodeTabView {
         graphics.drawString(font, label,
                 buttonX() + (BUTTON_WIDTH - font.width(label)) / 2, buttonY() + 2,
                 TerminalScreen.TEXT, false);
+    }
+
+    private String footerText() {
+        if (located != null) {
+            return located.getString();
+        }
+        return ClientDeployState.hasMessage() ? ClientDeployState.message() : status;
     }
 
     private boolean overButton(double mouseX, double mouseY) {
@@ -320,6 +326,14 @@ public class CodeTabView {
         if (overPlus(mouseX, mouseY)) {
             graphics.renderTooltip(font, Component.translatable(
                     "screen.factorynetwork.terminal.newfile"), mouseX, mouseY);
+            return;
+        }
+        // The footer has one line; a longer message is only whole up here.
+        String footer = footerText();
+        if (mouseX >= x && mouseX < buttonX() - 4 && mouseY >= buttonY() && mouseY < y + height
+                && font.width(footer) > buttonX() - x - 8) {
+            graphics.renderTooltip(font,
+                    font.split(Component.literal(footer), 240), mouseX, mouseY);
             return;
         }
         EditorTooltip.render(graphics, font, editor, project, openProblems, mouseX, mouseY);

@@ -154,6 +154,7 @@
   "screen.factorynetwork.terminal.log.copied_line": "Zeile kopiert.",
   "screen.factorynetwork.terminal.log.cleared": "Protokoll geleert.",
   "screen.factorynetwork.terminal.search": "Suchen… (@mod)",
+  "screen.factorynetwork.terminal.search.none": "Keine Treffer für die Suche",
   "screen.factorynetwork.terminal.storage.summary": "%s Arten · %s Gegenstände",
   "screen.factorynetwork.terminal.storage.truncated": "zeige %s von %s Arten — suchen zeigt mehr",
   "screen.factorynetwork.terminal.network.traffic": "Verkehr",

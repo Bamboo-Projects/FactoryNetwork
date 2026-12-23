@@ -35,6 +35,7 @@ public class CraftingTabView {
     private final int y;
     private final int width;
     private final int height;
+    private final PaneScroll scroll;
     private final List<Hit> hits = new ArrayList<>();
 
     private record Hit(int left, int top, int right, long id) {
@@ -50,6 +51,21 @@ public class CraftingTabView {
         this.y = y;
         this.width = width;
         this.height = height;
+        this.scroll = new PaneScroll(x + width - PaneScroll.SLIM, y, PaneScroll.SLIM, height);
+    }
+
+    PaneScroll scroll() {
+        return scroll;
+    }
+
+    public boolean mouseScrolled(double delta) {
+        scroll.wheel(delta, 2 * LINE);
+        return true;
+    }
+
+    /** Whether a line at this height shows at all; the rest is only counted. */
+    private boolean visible(int top, int tall) {
+        return top + tall > y && top < y + height;
     }
 
     public void render(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -62,42 +78,58 @@ public class CraftingTabView {
             graphics.drawString(font, Component.translatable(
                             "screen.factorynetwork.terminal.crafting.how"),
                     x + 3, y + 3 + LINE + 2, TerminalScreen.TEXT_FAINT, false);
+            scroll.measure(0, height);
             return;
         }
 
-        int line = y + 3;
+        // Clipped, otherwise half a line would stand over the tab labels.
+        graphics.enableScissor(x, y, x + width, y + height);
+        try {
+            int end = renderJobs(graphics, jobs, y + 3 - scroll.offset(), mouseX, mouseY);
+            scroll.measure(end + scroll.offset() - y, height);
+        } finally {
+            graphics.disableScissor();
+        }
+        if (scroll.max() > 0) {
+            scroll.draw(graphics, mouseX, mouseY);
+        }
+    }
+
+    /** Draws the jobs from {@code line} on; returns where they end. */
+    private int renderJobs(GuiGraphics graphics, List<CraftingStatePacket.Line> jobs,
+                           int line, int mouseX, int mouseY) {
         for (CraftingStatePacket.Line job : jobs) {
-            if (line > y + height - LINE) {
-                break;
-            }
             // The cancel button at the far right: it is the only choice a job
             // offers, and it must not sit next to the text, whose length
             // changes.
-            int right = x + width - 4;
+            int right = x + width - PaneScroll.SLIM - 3;
             boolean hovered = mouseX >= right - CANCEL && mouseX < right
-                    && mouseY >= line - 1 && mouseY < line + LINE - 1;
+                    && mouseY >= line - 1 && mouseY < line + LINE - 1
+                    && mouseY >= y && mouseY < y + height;
             graphics.fill(right - CANCEL, line - 1, right, line + 9,
                     hovered ? TerminalScreen.BUTTON_HOVER : TerminalScreen.BUTTON);
             graphics.drawString(font, "×", right - CANCEL + 4, line,
                     TerminalScreen.TEXT, false);
-            hits.add(new Hit(right - CANCEL, line - 1, right, job.id()));
+            if (visible(line - 1, LINE)) {
+                hits.add(new Hit(right - CANCEL, line - 1, right, job.id()));
+            }
 
             String head = job.done() + "/" + job.wanted() + " " + job.target();
-            graphics.drawString(font, font.plainSubstrByWidth(head, width - CANCEL - 12),
+            graphics.drawString(font, font.plainSubstrByWidth(head, right - CANCEL - x - 8),
                     x + 3, line, TerminalScreen.TEXT, false);
             line += LINE;
 
             // The reason sits below it and indented: it belongs to the job
             // and yet is not the job.
             String detail = job.detail().isEmpty() ? statusOf(job) : job.detail();
-            if (line <= y + height - LINE) {
-                graphics.drawString(font,
-                        font.plainSubstrByWidth("§7" + detail, width - 16),
-                        x + 9, line, TerminalScreen.TEXT_DIM, false);
+            // Wrapped: a list of what is missing is longer than the pane.
+            for (var part : font.split(Component.literal(detail), width - 20)) {
+                graphics.drawString(font, part, x + 9, line, TerminalScreen.TEXT_DIM, false);
                 line += LINE;
             }
-            line += 2;
+            line += 4;
         }
+        return line;
     }
 
     /** Without a reason of its own, the status stands there. */
@@ -108,6 +140,9 @@ public class CraftingTabView {
     }
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (mouseY < y || mouseY >= y + height) {
+            return false;
+        }
         for (Hit hit : hits) {
             if (hit.covers(mouseX, mouseY)) {
                 PacketDistributor.sendToServer(new CraftingActionPacket(hit.id()));

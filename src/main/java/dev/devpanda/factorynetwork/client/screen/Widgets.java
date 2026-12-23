@@ -52,6 +52,21 @@ public final class Widgets {
     }
 
     /**
+     * The amount in the corner of a sixteen-pixel cell.
+     *
+     * <p>Half size, as in AE2: at full size three digits are wider than the
+     * cell and run into the neighbour ("500500500").
+     */
+    public static void cellAmount(GuiGraphics graphics, net.minecraft.client.gui.Font font,
+                                  String amount, int cellX, int cellY) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(cellX + 16, cellY + 16, 200.0F);
+        graphics.pose().scale(0.5F, 0.5F, 1.0F);
+        graphics.drawString(font, amount, -font.width(amount), -font.lineHeight + 1, 0xFFFFFFFF, true);
+        graphics.pose().popPose();
+    }
+
+    /**
      * Draws a small part at an arbitrary width.
      *
      * @param u      left edge of the template in the atlas

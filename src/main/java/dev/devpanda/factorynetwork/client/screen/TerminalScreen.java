@@ -87,6 +87,10 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
     static final int BUTTON = 0xFF232B27;
     static final int BUTTON_HOVER = 0xFF39443D;
 
+    /** The pane as the background texture draws it, and the edge of parts on it. */
+    static final int PANE = 0xFF181E1B;
+    static final int PANE_BEVEL = 0xFF343E38;
+
     private TerminalTab tab = TerminalTab.STORAGE;
     private StorageTabView storageView;
     private NetworkTabView networkView;
@@ -141,6 +145,10 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         if (next == tab || !next.isReady() || !menu.allows(next)) {
             return;
         }
+        PaneScroll scroll = tabScroll();
+        if (scroll != null) {
+            scroll.release();
+        }
         tab = next;
         announceTab();
     }
@@ -159,6 +167,9 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         renderStatusTooltip(graphics, mouseX, mouseY);
         if (tab == TerminalTab.CODE) {
             codeView.renderTooltip(graphics, mouseX, mouseY);
+        }
+        if (tab == TerminalTab.LOG) {
+            logView.renderTooltip(graphics, mouseX, mouseY);
         }
         if (tab == TerminalTab.STORAGE) {
             storageView.renderTooltip(graphics, mouseX, mouseY);
@@ -405,6 +416,10 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
                 return true;
             }
         }
+        PaneScroll scroll = tabScroll();
+        if (button == 0 && scroll != null && scroll.mouseClicked(mouseX, mouseY)) {
+            return true;
+        }
         boolean handled = switch (tab) {
             case STORAGE -> storageView.mouseClicked(mouseX, mouseY, button);
             case CODE -> codeView.mouseClicked(mouseX, mouseY, button);
@@ -417,16 +432,40 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         return handled || super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /** The scrollbar of the open tab; the code editor brings its own. */
+    private PaneScroll tabScroll() {
+        return switch (tab) {
+            case STORAGE -> storageView.scroll();
+            case CRAFTING -> craftingView.scroll();
+            case DASHBOARDS -> dashboardsView.scroll();
+            case LOG -> logView.scroll();
+            default -> null;
+        };
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        PaneScroll scroll = tabScroll();
+        if (scroll != null) {
+            scroll.release();
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
     /**
-     * Dragging belongs to the code tab: there it selects text.
+     * Dragging selects text in the code tab and moves the scrollbar elsewhere.
      *
-     * <p>The other tabs know no dragging — there the gesture goes back to
-     * Minecraft, so that sliders and buttons keep working.
+     * <p>Any other drag goes back to Minecraft, so that sliders and buttons
+     * keep working.
      */
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button,
                                 double dragX, double dragY) {
         if (tab == TerminalTab.CODE && codeView.mouseDragged(mouseX, mouseY, button)) {
+            return true;
+        }
+        PaneScroll scroll = tabScroll();
+        if (scroll != null && scroll.mouseDragged(mouseY)) {
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
@@ -439,6 +478,8 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
             case CODE -> codeView.mouseScrolled(mouseX, mouseY, deltaY);
             case LOG -> logView.mouseScrolled(deltaY);
             case NETWORK -> networkView.mouseScrolled(deltaY);
+            case CRAFTING -> craftingView.mouseScrolled(deltaY);
+            case DASHBOARDS -> dashboardsView.mouseScrolled(deltaY);
             default -> false;
         };
         return handled || super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
