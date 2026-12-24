@@ -32,7 +32,7 @@ public record DeployResultPacket(boolean accepted, String message)
     public static final StreamCodec<RegistryFriendlyByteBuf, DeployResultPacket> STREAM_CODEC =
             StreamCodec.composite(
                     ByteBufCodecs.BOOL, DeployResultPacket::accepted,
-                    ByteBufCodecs.stringUtf8(512), DeployResultPacket::message,
+                    ByteBufCodecs.stringUtf8(4096), DeployResultPacket::message,
                     DeployResultPacket::new);
 
     @Override

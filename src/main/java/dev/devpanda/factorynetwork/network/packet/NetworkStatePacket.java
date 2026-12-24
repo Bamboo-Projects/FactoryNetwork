@@ -63,7 +63,7 @@ public record NetworkStatePacket(List<NamedPlace> connectors, List<NamedPlace> d
                     NetworkStatePacket::displays,
                     ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(512)),
                     NetworkStatePacket::workers,
-                    ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(256)),
+                    ByteBufCodecs.stringUtf8(2048).apply(ByteBufCodecs.list(256)),
                     NetworkStatePacket::plants,
                     ByteBufCodecs.stringUtf8(128).apply(ByteBufCodecs.list(256)),
                     NetworkStatePacket::fluids,

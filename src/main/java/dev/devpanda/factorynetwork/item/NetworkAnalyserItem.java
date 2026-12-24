@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.item;
 
+import dev.devpanda.factorynetwork.util.Texts;
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.platform.Chat;
 import dev.devpanda.factorynetwork.platform.Nbt;
 import dev.devpanda.factorynetwork.analyser.AnalyserScan;
@@ -96,13 +98,14 @@ public class NetworkAnalyserItem extends Item {
         var connector = dev.devpanda.factorynetwork.block.entity.Connectors.at(level, pos);
         if (connector != null) {
             var profile = dev.devpanda.factorynetwork.block.entity.DeviceScan.of(connector);
-            String name = connector.label().isEmpty() ? "Ohne Namen" : connector.label();
+            String name = connector.label().isEmpty() ? Msg.of("msg.factorynetwork.network_analyser_item.unnamed") : connector.label();
             String slots = "";
             var items = connector.machineInventoryAll();
             if (items != null && items.getSlots() > 0) {
-                slots = " · Fächer 0–" + (items.getSlots() - 1);
+                slots = Msg.of("msg.factorynetwork.network_analyser_item.slots_0",
+                        items.getSlots() - 1);
             }
-            return Component.literal(name + ": " + profile.abilities() + slots);
+            return Texts.component(name + ": " + profile.abilities() + slots);
         }
         return Component.translatable("message.factorynetwork.analyser.watching");
     }

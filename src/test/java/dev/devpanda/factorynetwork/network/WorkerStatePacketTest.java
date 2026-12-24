@@ -60,7 +60,7 @@ class WorkerStatePacketTest {
 
     @Test void longDiagnosticTextIsBoundedBeforeEncoding() {
         var line = new FlowStatePacket.WorkerLine("worker", "HALTED", "detail ".repeat(300), 0);
-        assertEquals(512, line.detail().length());
+        assertEquals(2048, line.detail().length());
         assertTrue(line.detail().endsWith("…"));
     }
 }

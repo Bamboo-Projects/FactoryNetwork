@@ -154,16 +154,16 @@ public record DeviceProfile(String descriptionId, String namespace,
         }
         java.util.List<String> can = new java.util.ArrayList<>();
         for (Side side : Side.values()) {
-            if (hasItems(side) && !can.contains("Gegenstände")) {
-                can.add("Gegenstände");
+            if (hasItems(side) && !can.contains(Msg.of("msg.factorynetwork.device_profile.items"))) {
+                can.add(Msg.of("msg.factorynetwork.device_profile.items"));
             }
-            if (hasFluids(side) && !can.contains("Flüssigkeiten")) {
-                can.add("Flüssigkeiten");
+            if (hasFluids(side) && !can.contains(Msg.of("msg.factorynetwork.device_profile.fluids"))) {
+                can.add(Msg.of("msg.factorynetwork.device_profile.fluids"));
             }
-            if (hasEnergy(side) && !can.contains("Strom")) {
-                can.add("Strom");
+            if (hasEnergy(side) && !can.contains(Msg.of("msg.factorynetwork.device_profile.power"))) {
+                can.add(Msg.of("msg.factorynetwork.device_profile.power"));
             }
         }
-        return can.isEmpty() ? "nichts anzuschließen" : String.join(", ", can);
+        return can.isEmpty() ? Msg.of("msg.factorynetwork.device_profile.nothing_connect") : String.join(", ", can);
     }
 }

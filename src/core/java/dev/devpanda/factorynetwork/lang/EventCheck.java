@@ -67,17 +67,19 @@ public final class EventCheck {
             }
             if (arity == null) {
                 problems.add(new Diagnostic(Diagnostic.Severity.WARNING, handler.span(),
-                        "Das Ereignis " + handler.name() + " löst niemand aus.",
+                        Msg.of("msg.factorynetwork.event_check.nobody_emits_event",
+                                handler.name()),
                         unknownHint(handler.name(), declared)));
                 continue;
             }
             if (handler.parameters().size() > arity) {
                 problems.add(new Diagnostic(Diagnostic.Severity.WARNING, handler.span(),
-                        handler.name() + " übergibt "
-                                + (arity == 1 ? "einen Wert" : arity + " Werte") + ", hier stehen "
-                                + handler.parameters().size() + " Namen.",
-                        "Die überzähligen bleiben für immer leer. "
-                                + tooManyHint(handler.name())));
+                        Msg.of("msg.factorynetwork.event_check.passes_but_there_names_here",
+                                handler.name(),
+                                arity == 1 ? Msg.of("msg.factorynetwork.event_check.one_value") : Msg.of("msg.factorynetwork.event_check.values", arity),
+                                handler.parameters().size()),
+                        Msg.of("msg.factorynetwork.event_check.surplus_ones_stay_empty_forever",
+                                tooManyHint(handler.name()))));
             }
         }
         return problems;
@@ -97,24 +99,24 @@ public final class EventCheck {
         known.addAll(declared.keySet());
         Optional<String> closest = closest(wanted, known);
         if (closest.isPresent()) {
-            return "Meinst du " + closest.get() + "?";
+            return Msg.of("msg.factorynetwork.event_check.did_you_mean", closest.get());
         }
-        return "Das Netz löst " + String.join(", ", new TreeSet<>(BuiltinEvents.ARITY.keySet()))
-                + " aus. Eigene Ereignisse brauchen ein event und ein emit.";
+        return Msg.of("msg.factorynetwork.event_check.network_emits_your_own_events_need",
+                String.join(", ", new TreeSet<>(BuiltinEvents.ARITY.keySet())));
     }
 
     /** Which values an event actually brings along. */
     private static String tooManyHint(String event) {
         if (BuiltinEvents.REDSTONE_CHANGED.equals(event)) {
-            return "Es sind das Gerät und die Stärke.";
+            return Msg.of("msg.factorynetwork.event_check.they_device_strength");
         }
         if (BuiltinEvents.DEVICE_OFFLINE.equals(event)) {
-            return "Es ist der Name des Geräts — das Gerät selbst ist ja fort.";
+            return Msg.of("msg.factorynetwork.event_check.name_device_device_itself_gone_after");
         }
         if (BuiltinEvents.ARITY.containsKey(event)) {
-            return "Es ist das Gerät. Zwei Werte hat nur redstone_changed.";
+            return Msg.of("msg.factorynetwork.event_check.device_only_redstone_changed_has_two");
         }
-        return "Die Zahl steht in der event-Zeile.";
+        return Msg.of("msg.factorynetwork.event_check.number_event_line");
     }
 
     /** The same measure as for connector names: close enough is a typo. */

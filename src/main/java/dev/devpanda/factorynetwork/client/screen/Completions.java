@@ -4,6 +4,7 @@ import dev.devpanda.factorynetwork.client.ClientNetworkState;
 import dev.devpanda.factorynetwork.lang.DeviceProfile;
 import dev.devpanda.factorynetwork.lang.Side;
 import dev.devpanda.factorynetwork.lang.Signatures;
+import dev.devpanda.factorynetwork.util.Texts;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
@@ -83,9 +84,10 @@ public final class Completions {
      * it along by itself.
      */
     private static Entry callable(Signatures.Member member, Entry.Kind kind) {
-        boolean call = member.shape().contains("(");
+        String form = Texts.show(member.shape());
+        boolean call = form.contains("(");
         return new Entry(member.name(), call ? member.name() + "()" : member.name(),
-                kind, member.shape());
+                kind, form);
     }
 
     /**
@@ -450,7 +452,7 @@ public final class Completions {
                 }
                 Signatures.Signature shape = Signatures.find(null, word);
                 String detail = shape == null ? ""
-                        : shape.shape().substring(word.length()).trim();
+                        : Texts.show(shape.shape()).substring(word.length()).trim();
                 entries.add(new Entry(word, word, Entry.Kind.KEYWORD, detail));
             }
             return entries;
@@ -461,7 +463,7 @@ public final class Completions {
         if (!shapes.isEmpty()) {
             for (Signatures.Signature signature : shapes) {
                 if (matches(signature.keyword(), prefix)) {
-                    String detail = signature.shape()
+                    String detail = Texts.show(signature.shape())
                             .substring(signature.keyword().length()).trim();
                     entries.add(new Entry(signature.keyword(), signature.keyword(),
                             Entry.Kind.KEYWORD, detail));
@@ -615,7 +617,7 @@ public final class Completions {
      * use at all". Which side exactly, hovering shows.
      */
     public static String abilities(DeviceProfile profile) {
-        return profile.abilities();
+        return Texts.show(profile.abilities());
     }
 
     /**

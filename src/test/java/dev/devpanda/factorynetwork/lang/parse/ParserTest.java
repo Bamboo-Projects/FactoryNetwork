@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.lang.parse;
 
+import dev.devpanda.factorynetwork.lang.German;
 import dev.devpanda.factorynetwork.lang.Diagnostic;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
@@ -46,8 +47,8 @@ class ParserTest {
                         log "hallo"
                     }""");
             assertEquals(2, warnungen.size(), () -> warnungen.toString());
-            assertTrue(warnungen.get(0).message().contains("bewirkt nichts"));
-            assertTrue(warnungen.get(0).hint().contains("Klammern"));
+            assertTrue(German.of(warnungen.get(0).message()).contains("bewirkt nichts"));
+            assertTrue(German.of(warnungen.get(0).hint()).contains("Klammern"));
         }
 
         @Test
@@ -143,7 +144,7 @@ class ParserTest {
                         speed 5
                     }""");
             assertEquals(1, errors.size());
-            assertTrue(errors.get(0).hint().contains("maintain"));
+            assertTrue(German.of(errors.get(0).hint()).contains("maintain"));
         }
     }
 
@@ -160,8 +161,8 @@ class ParserTest {
                     }""");
             assertFalse(errors.isEmpty());
             Diagnostic first = errors.get(0);
-            assertTrue(first.message().contains("Schlüsselwort"), first::message);
-            assertTrue(first.hint().contains("Rückstriche"), first::hint);
+            assertTrue(German.of(first.message()).contains("Schlüsselwort"), first::message);
+            assertTrue(German.of(first.hint()).contains("Rückstriche"), first::hint);
         }
 
         @Test
@@ -183,8 +184,8 @@ class ParserTest {
                     }""");
             assertFalse(errors.isEmpty());
             Diagnostic first = errors.get(0);
-            assertTrue(first.message().contains("else"), first::message);
-            assertTrue(first.hint().contains("nie gab"), first::hint);
+            assertTrue(German.of(first.message()).contains("else"), first::message);
+            assertTrue(German.of(first.hint()).contains("nie gab"), first::hint);
         }
 
         @Test
@@ -218,7 +219,7 @@ class ParserTest {
                         }
                     }""");
             assertFalse(errors.isEmpty());
-            assertTrue(errors.get(0).message().contains("zwei Gleichheitszeichen"));
+            assertTrue(German.of(errors.get(0).message()).contains("zwei Gleichheitszeichen"));
         }
 
         @Test
@@ -229,7 +230,7 @@ class ParserTest {
                         sleep 0.01s
                     }""");
             assertFalse(errors.isEmpty());
-            assertTrue(errors.get(0).hint().contains("0t"), () -> errors.get(0).hint());
+            assertTrue(German.of(errors.get(0).hint()).contains("0t"), () -> German.of(errors.get(0).hint()));
         }
 
         @Test
@@ -239,7 +240,7 @@ class ParserTest {
                     on redstone_changed(sensor: Device, strength: Int) {
                     }""");
             assertFalse(errors.isEmpty());
-            assertTrue(errors.get(0).hint().contains("Deklaration des Ereignisses"));
+            assertTrue(German.of(errors.get(0).hint()).contains("Deklaration des Ereignisses"));
         }
 
         @Test
@@ -247,7 +248,7 @@ class ParserTest {
         void importIsReserved() {
             List<Diagnostic> errors = errorsOf("import lib/smelting");
             assertFalse(errors.isEmpty());
-            assertTrue(errors.get(0).hint().contains("Namensraum"));
+            assertTrue(German.of(errors.get(0).hint()).contains("Namensraum"));
         }
 
         @Test
@@ -368,7 +369,7 @@ class ParserTest {
             Decl.Display display = (Decl.Display) program.declarations().get(0);
             assertEquals(3, display.entries().size());
             assertEquals(Decl.Display.Entry.Kind.TITLE, display.entries().get(0).kind());
-            assertEquals("Fabrik", display.entries().get(0).label());
+            assertEquals("Fabrik", German.of(display.entries().get(0).label()));
         }
 
         @Test
@@ -491,8 +492,8 @@ class ParserTest {
                         out 2 item:iron_dust
                     }""");
             assertFalse(errors.isEmpty(), "das at muss verlangt werden");
-            assertTrue(errors.get(0).message().contains("at")
-                            || errors.get(0).hint().contains("at"),
+            assertTrue(German.of(errors.get(0).message()).contains("at")
+                            || German.of(errors.get(0).hint()).contains("at"),
                     () -> errors.toString());
         }
 

@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.lang.parse;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.Diagnostic;
 import dev.devpanda.factorynetwork.lang.Lexer;
 import dev.devpanda.factorynetwork.lang.Span;
@@ -87,18 +88,16 @@ public final class Parser {
             case RECIPE -> parseRecipe();
             case STORE -> parseStore();
             case IMPORT -> {
-                error(start.span(), "Module gibt es noch nicht.",
-                        "import ist für später reserviert. Alle .mf-Dateien eines Projekts "
-                                + "teilen ohnehin einen Namensraum.");
+                error(start.span(), Msg.of("msg.factorynetwork.parser.modules_do_not_exist_yet"),
+                        Msg.of("msg.factorynetwork.parser.import_reserved_for_later_all_mf"));
                 recoverToDeclaration();
                 yield null;
             }
             default -> {
                 error(start.span(),
-                        "Hier wird eine Deklaration erwartet, gefunden wurde " + describe(start) + ".",
-                        "Auf oberster Ebene stehen worker, group, filter, multiblock, event, "
-                                + "display, recipe, fn, on, global und const. Anweisungen "
-                                + "gehören in eine Funktion.");
+                        Msg.of("msg.factorynetwork.parser.declaration_expected_here_but_found",
+                                describe(start)),
+                        Msg.of("msg.factorynetwork.parser.at_top_level_there_worker_group_2"));
                 recoverToDeclaration();
                 yield null;
             }
@@ -117,13 +116,13 @@ public final class Parser {
      */
     private Decl parseStore() {
         Token keyword = advance();
-        String device = expectName("des Geräts");
+        String device = expectName(Msg.of("msg.factorynetwork.parser.device"));
         if (device.isEmpty()) {
             recoverToDeclaration();
             return new Decl.Invalid(device, keyword.span());
         }
-        if (!expect(TokenType.LBRACE, "Nach dem Gerät fehlt die geschweifte Klammer.",
-                "Zum Beispiel: store kiste_1 { priority 5 }")) {
+        if (!expect(TokenType.LBRACE, Msg.of("msg.factorynetwork.parser.after_device_curly_brace_missing"),
+                Msg.of("msg.factorynetwork.parser.for_example_store_chest_1_priority"))) {
             recoverToDeclaration();
             return new Decl.Invalid(device, keyword.span());
         }
@@ -136,8 +135,8 @@ public final class Parser {
                 advance();
                 Token number = peek();
                 if (!number.is(TokenType.INT)) {
-                    error(number.span(), "Nach priority fehlt die Zahl.",
-                            "Höher heißt: zuerst hierhin. Die Zellen stehen auf 0.");
+                    error(number.span(), Msg.of("msg.factorynetwork.parser.after_priority_number_missing"),
+                            Msg.of("msg.factorynetwork.parser.higher_means_here_first_cells_at"));
                     recoverToLineEnd();
                 } else {
                     advance();
@@ -147,8 +146,9 @@ public final class Parser {
                 advance();
                 filter = parseExpression();
             } else {
-                error(start.span(), describe(start) + " gehört nicht in einen store.",
-                        "Erlaubt sind priority und filter.");
+                error(start.span(), Msg.of("msg.factorynetwork.parser.does_not_belong_store",
+                        describe(start)),
+                        Msg.of("msg.factorynetwork.parser.allowed_priority_filter"));
                 recoverToLineEnd();
             }
             skipNewlines();
@@ -168,14 +168,14 @@ public final class Parser {
      */
     private Decl parseRecipe() {
         Token keyword = advance();
-        String name = expectName("des Rezepts");
-        if (!expect(TokenType.AT, "Nach dem Namen des Rezepts fehlt at.",
-                "Zum Beispiel: recipe erz_mahlen at brecher { … }")) {
+        String name = expectName(Msg.of("msg.factorynetwork.parser.recipe"));
+        if (!expect(TokenType.AT, Msg.of("msg.factorynetwork.parser.after_name_recipe_at_missing"),
+                Msg.of("msg.factorynetwork.parser.for_example_recipe_grind_ore_at"))) {
             recoverToDeclaration();
             return new Decl.Invalid(name, keyword.span());
         }
-        String device = expectName("des Geräts");
-        if (!expect(TokenType.LBRACE, "Nach dem Gerät fehlt die geschweifte Klammer.")) {
+        String device = expectName(Msg.of("msg.factorynetwork.parser.device"));
+        if (!expect(TokenType.LBRACE, Msg.of("msg.factorynetwork.parser.after_device_curly_brace_missing"))) {
             recoverToDeclaration();
             return new Decl.Invalid(name, keyword.span());
         }
@@ -191,9 +191,9 @@ public final class Parser {
                 advance();
                 addPart(outputs, start);
             } else {
-                error(start.span(), describe(start) + " gehört nicht in ein Rezept.",
-                        "Erlaubt sind in und out, jeweils mit Menge und Auswahl: "
-                                + "in 1 item:iron_ore");
+                error(start.span(), Msg.of("msg.factorynetwork.parser.does_not_belong_recipe",
+                        describe(start)),
+                        Msg.of("msg.factorynetwork.parser.allowed_out_each_with_amount_selection"));
                 recoverToLineEnd();
             }
             skipNewlines();
@@ -201,8 +201,8 @@ public final class Parser {
         Token end = expectBrace(keyword, "recipe");
         if (outputs.isEmpty()) {
             error(keyword.span().to(end.span()),
-                    "Das Rezept " + name + " sagt nicht, was herauskommt.",
-                    "Ohne ein out wäre nicht zu sagen, wofür es gebraucht wird.");
+                    Msg.of("msg.factorynetwork.parser.recipe_does_not_say_what_comes", name),
+                    Msg.of("msg.factorynetwork.parser.without_out_there_no_telling_what"));
         }
         return new Decl.Recipe(name, device, List.copyOf(inputs), List.copyOf(outputs),
                 keyword.span().to(end.span()));
@@ -218,8 +218,9 @@ public final class Parser {
     private void addPart(List<Decl.Recipe.Part> parts, Token keyword) {
         Token count = peek();
         if (!count.is(TokenType.INT)) {
-            error(count.span(), "Nach " + keyword.text() + " fehlt die Menge.",
-                    "Zum Beispiel: " + keyword.text() + " 1 item:iron_ore");
+            error(count.span(), Msg.of("msg.factorynetwork.parser.after_amount_missing", keyword.text()),
+                    Msg.of("msg.factorynetwork.parser.for_example_1_item_iron_ore",
+                            keyword.text()));
             recoverToLineEnd();
             return;
         }
@@ -233,8 +234,8 @@ public final class Parser {
 
     private Decl parseWorker() {
         Token keyword = advance();
-        String name = expectName("des Workers");
-        if (!expect(TokenType.LBRACE, "Nach dem Namen des Workers fehlt die geschweifte Klammer.")) {
+        String name = expectName(Msg.of("msg.factorynetwork.parser.worker"));
+        if (!expect(TokenType.LBRACE, Msg.of("msg.factorynetwork.parser.after_name_worker_curly_brace_missing"))) {
             recoverToDeclaration();
             return new Decl.Invalid(name, keyword.span());
         }
@@ -292,7 +293,7 @@ public final class Parser {
                 if (value instanceof Expr.Name chosen
                         && !dev.devpanda.factorynetwork.lang.Signatures.STRATEGIES
                                 .contains(chosen.value())) {
-                    error(value.span(), "„" + chosen.value() + "“ ist keine Verteilung.",
+                    error(value.span(), Msg.of("msg.factorynetwork.parser.not_distribution", chosen.value()),
                             closestStrategy(chosen.value()));
                 }
                 return entry(Decl.Worker.Entry.Kind.STRATEGY, value, start);
@@ -300,7 +301,7 @@ public final class Parser {
             case RATE -> {
                 advance();
                 Expr count = parseExpression();
-                if (!expect(TokenType.PER, "Nach der Menge fehlt per.")) {
+                if (!expect(TokenType.PER, Msg.of("msg.factorynetwork.parser.after_amount_per_missing"))) {
                     return null;
                 }
                 Expr interval = parseExpression();
@@ -309,14 +310,14 @@ public final class Parser {
             }
             case OVERFLOW -> {
                 advance();
-                expect(TokenType.TO, "Nach overflow fehlt to.");
+                expect(TokenType.TO, Msg.of("msg.factorynetwork.parser.after_overflow_missing"));
                 return entry(Decl.Worker.Entry.Kind.OVERFLOW, parseTarget(), start);
             }
             default -> {
                 error(start.span(),
-                        describe(start) + " ist keine Angabe, die ein Worker kennt.",
-                        "Erlaubt sind from, to, filter, maintain, rate, when, priority, "
-                                + "strategy und overflow.");
+                        Msg.of("msg.factorynetwork.parser.not_setting_worker_knows",
+                                describe(start)),
+                        Msg.of("msg.factorynetwork.parser.allowed_from_filter_maintain_rate_when"));
                 recoverToLineEnd();
                 return null;
             }
@@ -345,9 +346,9 @@ public final class Parser {
             }
             default -> {
                 error(token.span(),
-                        "Hier wird ein Gerät erwartet, gefunden wurde " + describe(token) + ".",
-                        "Ein Ziel ist ein Connector, eine Gruppe, storage oder crafting — "
-                                + "oder bestimmte Fächer, etwa brecher_1.slots(2..3).");
+                        Msg.of("msg.factorynetwork.parser.device_expected_here_but_found",
+                                describe(token)),
+                        Msg.of("msg.factorynetwork.parser.target_connector_group_storage_or_crafting"));
                 advance();
                 yield new Expr.Invalid(token.span());
             }
@@ -358,8 +359,8 @@ public final class Parser {
 
     private Decl parseGroup() {
         Token keyword = advance();
-        String name = expectName("der Gruppe");
-        if (!expect(TokenType.LBRACE, "Nach dem Namen der Gruppe fehlt die geschweifte Klammer.")) {
+        String name = expectName(Msg.of("msg.factorynetwork.parser.group"));
+        if (!expect(TokenType.LBRACE, Msg.of("msg.factorynetwork.parser.after_name_group_curly_brace_missing"))) {
             recoverToDeclaration();
             return new Decl.Invalid(name, keyword.span());
         }
@@ -388,19 +389,19 @@ public final class Parser {
                     if (!dev.devpanda.factorynetwork.lang.Signatures.STRATEGIES
                             .contains(strategy)) {
                         error(value.span(),
-                                "„" + strategy + "“ ist keine Verteilung.",
+                                Msg.of("msg.factorynetwork.parser.not_distribution", strategy),
                                 closestStrategy(strategy));
                     }
                 } else {
-                    error(value.span(), "Nach strategy fehlt der Name einer Verteilung.",
-                            "Erlaubt sind round_robin, first_available, least_filled, "
-                                    + "random und priority.");
+                    error(value.span(), Msg.of("msg.factorynetwork.parser.after_strategy_name_distribution_missing"),
+                            Msg.of("msg.factorynetwork.parser.allowed_round_robin_first_available_least"));
                     recoverToLineEnd();
                 }
             } else {
                 error(start.span(),
-                        describe(start) + " ist keine Angabe, die eine Gruppe kennt.",
-                        "Erlaubt sind members und strategy.");
+                        Msg.of("msg.factorynetwork.parser.not_setting_group_knows",
+                                describe(start)),
+                        Msg.of("msg.factorynetwork.parser.allowed_members_strategy"));
                 recoverToLineEnd();
             }
             skipNewlines();
@@ -426,8 +427,8 @@ public final class Parser {
      */
     private Decl parseFilterTemplate() {
         Token keyword = advance();
-        String name = expectName("der Vorlage");
-        if (!expect(TokenType.LBRACE, "Nach dem Namen der Vorlage fehlt die geschweifte Klammer.")) {
+        String name = expectName(Msg.of("msg.factorynetwork.parser.template"));
+        if (!expect(TokenType.LBRACE, Msg.of("msg.factorynetwork.parser.after_name_template_curly_brace_missing"))) {
             recoverToDeclaration();
             return new Decl.Invalid(name, keyword.span());
         }
@@ -463,8 +464,9 @@ public final class Parser {
                 members.add(new Expr.NamePattern(token.text(), token.span()));
             } else {
                 error(token.span(),
-                        "Hier wird ein Connector erwartet, gefunden wurde " + describe(token) + ".",
-                        "Erlaubt sind Namen und Muster wie furnace_*.");
+                        Msg.of("msg.factorynetwork.parser.connector_expected_here_but_found",
+                                describe(token)),
+                        Msg.of("msg.factorynetwork.parser.allowed_names_patterns_such_as_furnace"));
                 recoverToLineEnd();
                 break;
             }
@@ -474,8 +476,8 @@ public final class Parser {
 
     private Decl parseMultiblock() {
         Token keyword = advance();
-        String name = expectName("des Multiblocks");
-        if (!expect(TokenType.LBRACE, "Nach dem Namen fehlt die geschweifte Klammer.")) {
+        String name = expectName(Msg.of("msg.factorynetwork.parser.multiblock"));
+        if (!expect(TokenType.LBRACE, Msg.of("msg.factorynetwork.parser.after_name_curly_brace_missing"))) {
             recoverToDeclaration();
             return new Decl.Invalid(name, keyword.span());
         }
@@ -494,8 +496,9 @@ public final class Parser {
                 }
             } else {
                 error(start.span(),
-                        describe(start) + " gehört nicht in einen Multiblock.",
-                        "Ein Multiblock enthält devices und Funktionen.");
+                        Msg.of("msg.factorynetwork.parser.does_not_belong_multiblock",
+                                describe(start)),
+                        Msg.of("msg.factorynetwork.parser.multiblock_contains_devices_functions"));
                 recoverToLineEnd();
             }
             skipNewlines();
@@ -507,7 +510,7 @@ public final class Parser {
 
     private List<String> parseDeviceBlock() {
         List<String> devices = new ArrayList<>();
-        if (!expect(TokenType.LBRACE, "Nach devices fehlt die geschweifte Klammer.")) {
+        if (!expect(TokenType.LBRACE, Msg.of("msg.factorynetwork.parser.after_devices_curly_brace_missing"))) {
             return devices;
         }
         skipNewlines();
@@ -518,26 +521,27 @@ public final class Parser {
                 devices.add(token.text());
             } else {
                 error(token.span(),
-                        "Hier wird ein Gerätename erwartet, gefunden wurde " + describe(token) + ".");
+                        Msg.of("msg.factorynetwork.parser.device_name_expected_here_but_found",
+                                describe(token)));
                 recoverToLineEnd();
             }
             skipNewlines();
         }
-        expect(TokenType.RBRACE, "Der devices-Block wird nicht geschlossen.");
+        expect(TokenType.RBRACE, Msg.of("msg.factorynetwork.parser.devices_block_not_closed"));
         return devices;
     }
 
     private Decl parseEvent() {
         Token keyword = advance();
-        String name = expectName("des Ereignisses");
+        String name = expectName(Msg.of("msg.factorynetwork.parser.event"));
         List<Decl.Param> parameters = parseParamList(true);
         return new Decl.Event(name, parameters, keyword.span().to(previous().span()));
     }
 
     private Decl parseDisplay() {
         Token keyword = advance();
-        String name = expectName("des Displays");
-        if (!expect(TokenType.LBRACE, "Nach dem Namen fehlt die geschweifte Klammer.")) {
+        String name = expectName(Msg.of("msg.factorynetwork.parser.display"));
+        if (!expect(TokenType.LBRACE, Msg.of("msg.factorynetwork.parser.after_name_curly_brace_missing"))) {
             recoverToDeclaration();
             return new Decl.Invalid(name, keyword.span());
         }
@@ -568,9 +572,8 @@ public final class Parser {
             default -> null;
         };
         if (kind == null) {
-            error(start.span(), describe(start) + " ist kein Baustein für ein Display.",
-                    "Erlaubt sind title, row, text, progress, indicator, list, button "
-                            + "und scale.");
+            error(start.span(), Msg.of("msg.factorynetwork.parser.not_element_display", describe(start)),
+                    Msg.of("msg.factorynetwork.parser.allowed_title_row_text_progress_indicator_2"));
             recoverToLineEnd();
             return null;
         }
@@ -583,8 +586,8 @@ public final class Parser {
         if (kind == Decl.Display.Entry.Kind.SCALE) {
             Token number = peek();
             if (!number.is(TokenType.INT)) {
-                error(number.span(), "Nach scale fehlt die Zahl.",
-                        "Zum Beispiel: scale 4 — viermal so groß wie normal.");
+                error(number.span(), Msg.of("msg.factorynetwork.parser.after_scale_number_missing"),
+                        Msg.of("msg.factorynetwork.parser.for_example_scale_4_four_times"));
                 recoverToLineEnd();
                 return null;
             }
@@ -598,7 +601,7 @@ public final class Parser {
         if (kind == Decl.Display.Entry.Kind.TITLE) {
             Token label = peek();
             if (!label.is(TokenType.STRING)) {
-                error(label.span(), "Nach title fehlt die Überschrift in Anführungszeichen.");
+                error(label.span(), Msg.of("msg.factorynetwork.parser.after_title_heading_quotation_marks_missing"));
                 recoverToLineEnd();
                 return null;
             }
@@ -617,14 +620,15 @@ public final class Parser {
             // storage.count(…) after it later reports "The button names no
             // function" — at a completely different place.
             String example = switch (kind) {
-                case BUTTON -> " \"Nachschub\" nachschub_starten";
-                case PROGRESS -> " \"Kohle\" storage.count(item:coal) / 640.0";
-                case INDICATOR -> " \"Brecher am Netz\" brecher.online";
-                default -> " \"Eisen\" storage.count(item:iron_ingot)";
+                case BUTTON -> Msg.of("msg.factorynetwork.parser.supplies_start_supply");
+                case PROGRESS -> Msg.of("msg.factorynetwork.parser.coal_storage_count_item_coal_640");
+                case INDICATOR -> Msg.of("msg.factorynetwork.parser.crusher_online_crusher_online");
+                default -> Msg.of("msg.factorynetwork.parser.iron_storage_count_item_iron_ingot_2");
             };
             error(label.span(),
-                    "Nach " + start.text() + " fehlt die Beschriftung in Anführungszeichen.",
-                    "Zum Beispiel: " + start.text() + example);
+                    Msg.of("msg.factorynetwork.parser.after_label_quotation_marks_missing",
+                            start.text()),
+                    Msg.of("msg.factorynetwork.parser.for_example", start.text(), example));
             recoverToLineEnd();
             return null;
         }
@@ -642,9 +646,9 @@ public final class Parser {
      */
     private Decl parseGlobal() {
         Token keyword = advance();
-        String name = expectName("des globalen Werts");
+        String name = expectName(Msg.of("msg.factorynetwork.parser.global_value"));
         boolean hasEquals = expect(TokenType.EQ,
-                "Nach " + name + " fehlt das Gleichheitszeichen.");
+                Msg.of("msg.factorynetwork.parser.after_equals_sign_missing", name));
 
         // <b>The value must stand on the same line.</b>
         //
@@ -657,9 +661,8 @@ public final class Parser {
         //
         // The line is therefore checked, not the line end.
         if (!hasEquals || peek().span().line() != previous().span().line()) {
-            error(peek().span(), "Nach " + name + " fehlt der Wert.",
-                    "Ein globaler Wert bekommt seinen Typ aus dem, was hier steht — "
-                            + "etwa \"tag\" oder 0. Er muss in derselben Zeile stehen.");
+            error(peek().span(), Msg.of("msg.factorynetwork.parser.after_value_missing", name),
+                    Msg.of("msg.factorynetwork.parser.global_value_gets_its_type_from"));
             recoverToDeclaration();
             return new Decl.Invalid(name, keyword.span().to(peek().span()));
         }
@@ -677,13 +680,12 @@ public final class Parser {
      */
     private Decl parseConst() {
         Token keyword = advance();
-        String name = expectName("des Festwerts");
+        String name = expectName(Msg.of("msg.factorynetwork.parser.constant"));
         boolean hasEquals = expect(TokenType.EQ,
-                "Nach " + name + " fehlt das Gleichheitszeichen.");
+                Msg.of("msg.factorynetwork.parser.after_equals_sign_missing", name));
         if (!hasEquals || peek().span().line() != previous().span().line()) {
-            error(peek().span(), "Nach " + name + " fehlt der Wert.",
-                    "Ein Festwert bekommt seinen Typ aus dem, was hier steht — "
-                            + "etwa 64 oder \"tag\". Er muss in derselben Zeile stehen.");
+            error(peek().span(), Msg.of("msg.factorynetwork.parser.after_value_missing", name),
+                    Msg.of("msg.factorynetwork.parser.constant_gets_its_type_from_what"));
             recoverToDeclaration();
             return new Decl.Invalid(name, keyword.span().to(peek().span()));
         }
@@ -693,7 +695,7 @@ public final class Parser {
 
     private Decl parseFn() {
         Token keyword = advance();
-        String name = expectName("der Funktion");
+        String name = expectName(Msg.of("msg.factorynetwork.parser.function"));
         List<Decl.Param> parameters = parseParamList(true);
         Block body = parseBlock();
         return new Decl.Fn(name, parameters, body, keyword.span().to(body.span()));
@@ -701,7 +703,7 @@ public final class Parser {
 
     private Decl parseOn() {
         Token keyword = advance();
-        String name = expectName("des Ereignisses");
+        String name = expectName(Msg.of("msg.factorynetwork.parser.event"));
         List<Decl.Param> parameters = parseParamList(false);
         Block body = parseBlock();
         List<String> names = parameters.stream().map(Decl.Param::name).toList();
@@ -715,7 +717,7 @@ public final class Parser {
      */
     private List<Decl.Param> parseParamList(boolean typed) {
         List<Decl.Param> parameters = new ArrayList<>();
-        if (!expect(TokenType.LPAREN, "Hier fehlt die runde Klammer.")) {
+        if (!expect(TokenType.LPAREN, Msg.of("msg.factorynetwork.parser.parenthesis_missing_here"))) {
             return parameters;
         }
         if (match(TokenType.RPAREN)) {
@@ -725,21 +727,22 @@ public final class Parser {
             Token name = peek();
             if (!name.is(TokenType.NAME) && !name.is(TokenType.ESCAPED_NAME)) {
                 error(name.span(),
-                        "Hier wird ein Name erwartet, gefunden wurde " + describe(name) + ".");
+                        Msg.of("msg.factorynetwork.parser.name_expected_here_but_found",
+                                describe(name)));
                 recoverToClosingParen();
                 return parameters;
             }
             advance();
             String type = null;
             if (typed) {
-                if (expect(TokenType.COLON, "Nach dem Parameter " + name.text()
-                        + " fehlt der Typ.", "Zum Beispiel: " + name.text() + ": Item")) {
+                if (expect(TokenType.COLON, Msg.of("msg.factorynetwork.parser.after_parameter_type_missing",
+                        name.text()), Msg.of("msg.factorynetwork.parser.for_example_item", name.text()))) {
                     Token typeToken = peek();
                     if (typeToken.is(TokenType.NAME)) {
                         advance();
                         type = typeToken.text();
                     } else {
-                        error(typeToken.span(), "Hier wird ein Typ erwartet.");
+                        error(typeToken.span(), Msg.of("msg.factorynetwork.parser.type_expected_here"));
                     }
                 }
             } else if (at(TokenType.COLON)) {
@@ -747,12 +750,12 @@ public final class Parser {
                 if (at(TokenType.NAME)) {
                     advance();
                 }
-                error(colon.span(), "Bei on werden keine Typen angegeben.",
-                        "Sie stehen schon in der Deklaration des Ereignisses.");
+                error(colon.span(), Msg.of("msg.factorynetwork.parser.no_types_given_with_on"),
+                        Msg.of("msg.factorynetwork.parser.they_already_declaration_event"));
             }
             parameters.add(new Decl.Param(name.text(), type, name.span()));
         } while (match(TokenType.COMMA));
-        expect(TokenType.RPAREN, "Die Klammer wird nicht geschlossen.");
+        expect(TokenType.RPAREN, Msg.of("msg.factorynetwork.parser.parenthesis_not_closed"));
         return List.copyOf(parameters);
     }
 
@@ -760,7 +763,7 @@ public final class Parser {
 
     private Block parseBlock() {
         Token open = peek();
-        if (!expect(TokenType.LBRACE, "Hier fehlt die geschweifte Klammer.")) {
+        if (!expect(TokenType.LBRACE, Msg.of("msg.factorynetwork.parser.curly_brace_missing_here"))) {
             return new Block(List.of(), open.span());
         }
         List<Stmt> statements = new ArrayList<>();
@@ -786,9 +789,9 @@ public final class Parser {
         // missing loop variable.
         if (isRealKeyword(start)
                 && (peekAt(1).is(TokenType.DOT) || peekAt(1).is(TokenType.LPAREN))) {
-            error(start.span(), quote(start.text()) + " ist ein Schlüsselwort.",
-                    "Meinst du den Connector gleichen Namens? Dann schreibe ihn in "
-                            + "Rückstriche: `" + start.text() + "`");
+            error(start.span(), Msg.of("msg.factorynetwork.parser.keyword", quote(start.text())),
+                    Msg.of("msg.factorynetwork.parser.do_you_mean_connector_same_name",
+                            start.text()));
             recoverToLineEnd();
             return new Stmt.Invalid(start.span());
         }
@@ -796,8 +799,8 @@ public final class Parser {
         switch (start.type()) {
             case LET -> {
                 advance();
-                String name = expectName("der Variablen");
-                expect(TokenType.EQ, "Nach " + name + " fehlt das Gleichheitszeichen.");
+                String name = expectName(Msg.of("msg.factorynetwork.parser.variable"));
+                expect(TokenType.EQ, Msg.of("msg.factorynetwork.parser.after_equals_sign_missing", name));
                 Expr value = parseExpression();
                 return new Stmt.Let(name, value, start.span().to(value.span()));
             }
@@ -806,8 +809,8 @@ public final class Parser {
             }
             case FOR -> {
                 advance();
-                String variable = expectName("der Schleifenvariablen");
-                expect(TokenType.IN, "Nach " + variable + " fehlt in.");
+                String variable = expectName(Msg.of("msg.factorynetwork.parser.loop_variable"));
+                expect(TokenType.IN, Msg.of("msg.factorynetwork.parser.after_missing", variable));
                 Expr iterable = parseExpression();
                 Block body = parseBlock();
                 return new Stmt.For(variable, iterable, body, start.span().to(body.span()));
@@ -839,7 +842,7 @@ public final class Parser {
             }
             case EMIT -> {
                 advance();
-                String name = expectName("des Ereignisses");
+                String name = expectName(Msg.of("msg.factorynetwork.parser.event"));
                 List<Expr.Argument> arguments = parseArguments();
                 return new Stmt.Emit(name, arguments, start.span().to(previous().span()));
             }
@@ -898,8 +901,8 @@ public final class Parser {
         if (match(TokenType.FROM)) {
             from = parseTarget();
         }
-        if (!expect(TokenType.TO, "Bei move fehlt das Ziel.",
-                "Zum Beispiel: move 64 item:iron_ore from chest to crusher_1")) {
+        if (!expect(TokenType.TO, Msg.of("msg.factorynetwork.parser.move_missing_its_target"),
+                Msg.of("msg.factorynetwork.parser.for_example_move_64_item_iron"))) {
             return new Expr.Invalid(keyword.span());
         }
         Expr to = parseTarget();
@@ -957,7 +960,7 @@ public final class Parser {
 
     private Expr parseAwait() {
         Token keyword = advance();
-        String eventName = expectName("des Ereignisses");
+        String eventName = expectName(Msg.of("msg.factorynetwork.parser.event"));
         Expr where = null;
         if (match(TokenType.WHERE)) {
             where = parseOr();
@@ -972,9 +975,9 @@ public final class Parser {
                 elseBody = parseBlock();
             } else {
                 error(timeoutToken.span().to(timeout.span()),
-                        "Nach timeout fehlt der else-Zweig.",
-                        "Ohne ihn stünde nach Ablauf ein Wert da, den es nie gab. "
-                                + "Schreibe: timeout " + timeout(timeout) + " else { return }");
+                        Msg.of("msg.factorynetwork.parser.after_timeout_else_branch_missing"),
+                        Msg.of("msg.factorynetwork.parser.without_there_would_value_after_timeout",
+                                timeout(timeout)));
             }
         }
         return new Expr.Await(eventName, where, timeout, elseBody,
@@ -1021,8 +1024,8 @@ public final class Parser {
                     yield null;
                 }
                 // In a condition, by contrast, it is the common slip.
-                error(peek().span(), "Zum Vergleichen braucht es zwei Gleichheitszeichen.",
-                        "Ein einzelnes weist zu. Gemeint ist vermutlich ==.");
+                error(peek().span(), Msg.of("msg.factorynetwork.parser.comparing_takes_two_equals_signs"),
+                        Msg.of("msg.factorynetwork.parser.single_one_assigns_probably_meant"));
                 yield Expr.Binary.Op.EQ;
             }
             default -> null;
@@ -1087,7 +1090,7 @@ public final class Parser {
                 // After the dot the keyword list does not apply: what stands
                 // there is assigned by the system, not the player.
                 if (name.is(TokenType.EOF) || name.is(TokenType.NL)) {
-                    error(name.span(), "Nach dem Punkt fehlt der Name.");
+                    error(name.span(), Msg.of("msg.factorynetwork.parser.after_dot_name_missing"));
                     return expr;
                 }
                 advance();
@@ -1130,8 +1133,8 @@ public final class Parser {
             skipNewlines();
         }
         if (!at(TokenType.RBRACKET)) {
-            error(peek().span(), "Der Liste fehlt die schließende eckige Klammer.",
-                    "Zum Beispiel: [\"eisen\", \"gold\"]");
+            error(peek().span(), Msg.of("msg.factorynetwork.parser.list_missing_its_closing_square_bracket"),
+                    Msg.of("msg.factorynetwork.parser.for_example_iron_gold"));
             return new Expr.ListLit(List.copyOf(entries), open.span());
         }
         Token close = advance();
@@ -1230,7 +1233,7 @@ public final class Parser {
             case LPAREN -> {
                 advance();
                 Expr inner = parseExpression();
-                expect(TokenType.RPAREN, "Die Klammer wird nicht geschlossen.");
+                expect(TokenType.RPAREN, Msg.of("msg.factorynetwork.parser.parenthesis_not_closed"));
                 return inner;
             }
             default -> {
@@ -1238,12 +1241,13 @@ public final class Parser {
                 // wrote without backticks.
                 if (TokenType.isKeyword(token.text())) {
                     error(token.span(),
-                            quote(token.text()) + " ist ein Schlüsselwort.",
-                            "Meinst du den Connector gleichen Namens? Dann schreibe ihn in "
-                                    + "Rückstriche: `" + token.text() + "`");
+                            Msg.of("msg.factorynetwork.parser.keyword", quote(token.text())),
+                            Msg.of("msg.factorynetwork.parser.do_you_mean_connector_same_name",
+                                    token.text()));
                 } else {
                     error(token.span(),
-                            "Hier wird ein Wert erwartet, gefunden wurde " + describe(token) + ".");
+                            Msg.of("msg.factorynetwork.parser.value_expected_here_but_found",
+                                    describe(token)));
                 }
                 advance();
                 return new Expr.Invalid(token.span());
@@ -1288,11 +1292,12 @@ public final class Parser {
         }
         String suggestion = dev.devpanda.factorynetwork.lang.SelectorWords
                 .suggest(name.text());
-        error(span, quote(name.text()) + " ist keine Ressourcenart.",
+        error(span, Msg.of("msg.factorynetwork.parser.not_resource_kind", quote(name.text())),
                 suggestion != null
-                        ? "Meinst du " + suggestion + ":?"
-                        : "Hier gibt es " + dev.devpanda.factorynetwork.lang.SelectorWords
-                                .known() + ". Eine weitere bringt eine Mod mit.");
+                        ? Msg.of("msg.factorynetwork.parser.do_you_mean", suggestion)
+                        : Msg.of("msg.factorynetwork.parser.available_here_mod_can_add_another",
+                                dev.devpanda.factorynetwork.lang.SelectorWords
+                                .known()));
         if (suggestion != null) {
             // Only the word before, not the whole underlined selector: what
             // stands after the colon was correct after all.
@@ -1324,9 +1329,9 @@ public final class Parser {
         };
         if (Math.abs(ticks - Math.round(ticks)) > 1e-9) {
             error(token.span(),
-                    quote(text) + " geht nicht in ganzen Ticks auf.",
-                    "Ein Tick ist der zwanzigste Teil einer Sekunde. Am nächsten liegt "
-                            + Math.round(ticks) + "t.");
+                    Msg.of("msg.factorynetwork.parser.not_whole_number_ticks", quote(text)),
+                    Msg.of("msg.factorynetwork.parser.tick_twentieth_second_closest_t",
+                            Math.round(ticks)));
         }
         return new Expr.DurationLit(Math.round(ticks), text, token.span());
     }
@@ -1369,7 +1374,7 @@ public final class Parser {
 
     private List<Expr.Argument> parseArguments() {
         List<Expr.Argument> arguments = new ArrayList<>();
-        if (!expect(TokenType.LPAREN, "Hier fehlt die runde Klammer.")) {
+        if (!expect(TokenType.LPAREN, Msg.of("msg.factorynetwork.parser.parenthesis_missing_here"))) {
             return arguments;
         }
         if (match(TokenType.RPAREN)) {
@@ -1391,7 +1396,7 @@ public final class Parser {
             Expr value = parseLambdaOrExpression();
             arguments.add(new Expr.Argument(name, value, start.span().to(value.span())));
         } while (match(TokenType.COMMA));
-        expect(TokenType.RPAREN, "Die Klammer wird nicht geschlossen.");
+        expect(TokenType.RPAREN, Msg.of("msg.factorynetwork.parser.parenthesis_not_closed"));
         return List.copyOf(arguments);
     }
 
@@ -1468,14 +1473,14 @@ public final class Parser {
         }
         if (TokenType.isKeyword(token.text())) {
             error(token.span(),
-                    "Der Name " + what + " fehlt — " + quote(token.text())
-                            + " ist ein Schlüsselwort.",
-                    "Soll er wirklich so heißen? Dann schreib ihn in "
-                            + "Rückstriche: `" + token.text() + "`");
+                    Msg.of("msg.factorynetwork.parser.name_missing_keyword", what,
+                            quote(token.text())),
+                    Msg.of("msg.factorynetwork.parser.should_really_called_that_then_write",
+                            token.text()));
         } else {
             error(token.span(),
-                    "Hier wird der Name " + what + " erwartet, gefunden wurde "
-                            + describe(token) + ".");
+                    Msg.of("msg.factorynetwork.parser.name_expected_here_but_found_2", what,
+                            describe(token)));
         }
         return "?";
     }
@@ -1486,8 +1491,9 @@ public final class Parser {
             return advance();
         }
         error(token.span(),
-                "Die geschweifte Klammer von " + what + " wird nicht geschlossen.",
-                "Sie wurde in Zeile " + opened.span().line() + " geöffnet.");
+                Msg.of("msg.factorynetwork.parser.curly_brace_not_closed", what),
+                Msg.of("msg.factorynetwork.parser.was_opened_on_line",
+                        opened.span().line()));
         return token;
     }
 
@@ -1554,19 +1560,19 @@ public final class Parser {
     /** Describes a token the way a player would read it. */
     private static String describe(Token token) {
         return switch (token.type()) {
-            case EOF -> "das Ende der Datei";
-            case NL -> "das Zeilenende";
-            case INT, FLOAT -> "die Zahl " + token.text();
-            case STRING -> "der Text " + quote(token.text());
-            case DURATION -> "die Zeitangabe " + token.text();
-            case SELECTOR -> "die Auswahl " + token.text();
+            case EOF -> Msg.of("msg.factorynetwork.parser.end_file");
+            case NL -> Msg.of("msg.factorynetwork.parser.end_line");
+            case INT, FLOAT -> Msg.of("msg.factorynetwork.parser.number", token.text());
+            case STRING -> Msg.of("msg.factorynetwork.parser.text", quote(token.text()));
+            case DURATION -> Msg.of("msg.factorynetwork.parser.time", token.text());
+            case SELECTOR -> Msg.of("msg.factorynetwork.parser.selection", token.text());
             case POWER -> "power";
             case ALL -> "all";
             case NAME, ESCAPED_NAME -> quote(token.text());
-            case LBRACE -> "eine geschweifte Klammer";
-            case RBRACE -> "eine schließende geschweifte Klammer";
-            case LPAREN -> "eine runde Klammer";
-            case RPAREN -> "eine schließende runde Klammer";
+            case LBRACE -> Msg.of("msg.factorynetwork.parser.curly_brace");
+            case RBRACE -> Msg.of("msg.factorynetwork.parser.closing_curly_brace");
+            case LPAREN -> Msg.of("msg.factorynetwork.parser.parenthesis");
+            case RPAREN -> Msg.of("msg.factorynetwork.parser.closing_parenthesis");
             default -> quote(token.text());
         };
     }
@@ -1593,20 +1599,20 @@ public final class Parser {
      */
     private void warnIfWithoutEffect(Expr expr) {
         String was = switch (expr) {
-            case Expr.Name ignored -> "Ein Name allein";
-            case Expr.StringLit ignored -> "Eine Zeichenkette allein";
-            case Expr.IntLit ignored -> "Eine Zahl allein";
-            case Expr.FloatLit ignored -> "Eine Zahl allein";
-            case Expr.BoolLit ignored -> "Ein Wahrheitswert allein";
-            case Expr.Selector ignored -> "Eine Auswahl allein";
+            case Expr.Name ignored -> Msg.of("msg.factorynetwork.parser.name_on_its_own");
+            case Expr.StringLit ignored -> Msg.of("msg.factorynetwork.parser.string_on_its_own");
+            case Expr.IntLit ignored -> Msg.of("msg.factorynetwork.parser.number_on_its_own");
+            case Expr.FloatLit ignored -> Msg.of("msg.factorynetwork.parser.number_on_its_own");
+            case Expr.BoolLit ignored -> Msg.of("msg.factorynetwork.parser.truth_value_on_its_own");
+            case Expr.Selector ignored -> Msg.of("msg.factorynetwork.parser.selection_on_its_own");
             default -> null;
         };
         if (was == null) {
             return;
         }
         diagnostics.add(new Diagnostic(Diagnostic.Severity.WARNING, expr.span(),
-                was + " bewirkt nichts.",
-                "Fehlen Klammern? Ein Aufruf heißt log(\"hallo\") und nicht log \"hallo\"."));
+                Msg.of("msg.factorynetwork.parser.has_no_effect", was),
+                Msg.of("msg.factorynetwork.parser.parentheses_missing_call_written_log_hello")));
     }
 
     private void error(Span span, String message) {
@@ -1656,9 +1662,10 @@ public final class Parser {
         }
         if (best != null && dev.devpanda.factorynetwork.util.NameDistance
                 .isCloseEnough(wanted, bestDistance)) {
-            return "Meinst du " + best + "?";
+            return Msg.of("msg.factorynetwork.event_check.did_you_mean", best);
         }
-        return "Erlaubt sind " + String.join(", ",
-                dev.devpanda.factorynetwork.lang.Signatures.STRATEGIES) + ".";
+        return Msg.of("msg.factorynetwork.parser.allowed",
+                String.join(", ",
+                dev.devpanda.factorynetwork.lang.Signatures.STRATEGIES));
     }
 }

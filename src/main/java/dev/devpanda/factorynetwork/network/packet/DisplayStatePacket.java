@@ -31,7 +31,7 @@ public record DisplayStatePacket(List<Panel> panels) implements CustomPacketPayl
         public static final StreamCodec<RegistryFriendlyByteBuf, Panel> STREAM_CODEC =
                 StreamCodec.composite(
                         ByteBufCodecs.stringUtf8(128), Panel::name,
-                        ByteBufCodecs.stringUtf8(512).apply(ByteBufCodecs.list(64)), Panel::lines,
+                        ByteBufCodecs.stringUtf8(2048).apply(ByteBufCodecs.list(64)), Panel::lines,
                         Button.STREAM_CODEC.apply(ByteBufCodecs.list(64)), Panel::buttons,
                         Panel::new);
     }

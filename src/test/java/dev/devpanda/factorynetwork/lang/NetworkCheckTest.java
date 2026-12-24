@@ -47,10 +47,10 @@ class NetworkCheckTest {
                 }""", net(List.of(), List.of("halle")));
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("test") && !problem.isError()),
+                        German.of(problem.message()).contains("test") && !problem.isError()),
                 () -> "die Meldung fehlt: " + problems);
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.hint() != null && problem.hint().contains("halle")),
+                        German.of(problem.hint()) != null && German.of(problem.hint()).contains("halle")),
                 () -> "der Hinweis auf die vorhandene Wand fehlt: " + problems);
     }
 
@@ -63,10 +63,10 @@ class NetworkCheckTest {
                 net(List.of("kiste_1", "ofen"), List.of()));
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("kist_1") && !problem.isError()),
+                        German.of(problem.message()).contains("kist_1") && !problem.isError()),
                 () -> "der Vertipper muss auffallen: " + problems);
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.hint() != null && problem.hint().contains("kiste_1")),
+                        German.of(problem.hint()) != null && German.of(problem.hint()).contains("kiste_1")),
                 () -> "und der Hinweis auf das gemeinte Gerät fehlt: " + problems);
     }
 
@@ -77,7 +77,7 @@ class NetworkCheckTest {
                 net(List.of("kiste_1"), List.of()));
 
         assertFalse(problems.stream().anyMatch(problem ->
-                        problem.message().contains("kiste_1")),
+                        German.of(problem.message()).contains("kiste_1")),
                 () -> "das ist in Ordnung: " + problems);
     }
 
@@ -98,7 +98,7 @@ class NetworkCheckTest {
                 }""", net(List.of("presse"), List.of()));
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().toLowerCase().contains("strom")
+                        German.of(problem.message()).toLowerCase().contains("strom")
                                 && !problem.isError()),
                 () -> "die Meldung fehlt: " + problems);
     }
@@ -114,7 +114,7 @@ class NetworkCheckTest {
                 }""", net(List.of("presse"), List.of()));
 
         assertFalse(problems.stream().anyMatch(problem ->
-                        problem.message().toLowerCase().contains("strom")),
+                        German.of(problem.message()).toLowerCase().contains("strom")),
                 () -> "Wasser wird eingefüllt und ist keine Meldung wert: " + problems);
     }
 
@@ -127,7 +127,7 @@ class NetworkCheckTest {
                 }""", net(List.of("kiste", "ofen"), List.of()));
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("kist") && !problem.isError()),
+                        German.of(problem.message()).contains("kist") && !problem.isError()),
                 () -> "der Vertipper muss auffallen: " + problems);
     }
 
@@ -164,7 +164,7 @@ class NetworkCheckTest {
                     let bewegt = move 64 item:iron_ore from kist to ofen
                 }""", net(List.of("kiste", "ofen"), List.of()));
 
-        assertTrue(problems.stream().anyMatch(problem -> problem.message().contains("kist")),
+        assertTrue(problems.stream().anyMatch(problem -> German.of(problem.message()).contains("kist")),
                 () -> "auch hier: " + problems);
     }
 
@@ -177,7 +177,7 @@ class NetworkCheckTest {
                 }""", net(List.of("brecher_1"), List.of()));
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("verdeckt") && !problem.isError()),
+                        German.of(problem.message()).contains("verdeckt") && !problem.isError()),
                 () -> "die Warnung fehlt: " + problems);
     }
 
@@ -201,7 +201,7 @@ class NetworkCheckTest {
                 }""", net(List.of(), List.of("halle")));
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.hint() != null && problem.hint().contains("Meintest du")),
+                        German.of(problem.hint()) != null && German.of(problem.hint()).contains("Meintest du")),
                 () -> problems.toString());
     }
 
@@ -223,7 +223,7 @@ class NetworkCheckTest {
                 worker haul {
                     from kiste_2
                     to ofen_1
-                }""", view).stream().anyMatch(problem -> problem.message().contains("kiste_2")),
+                }""", view).stream().anyMatch(problem -> German.of(problem.message()).contains("kiste_2")),
                 "kiste_2 gibt es nicht");
 
         // A group sits in the same place and is not a connector.
@@ -300,10 +300,10 @@ class NetworkCheckTest {
                 }""", netWith("tank_1", tank));
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("tank_1") && !problem.isError()),
+                        German.of(problem.message()).contains("tank_1") && !problem.isError()),
                 () -> "die Meldung fehlt: " + problems);
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.hint() != null && problem.hint().contains("Norden")),
+                        German.of(problem.hint()) != null && German.of(problem.hint()).contains("Norden")),
                 () -> "der Hinweis auf die brauchbare Seite fehlt: " + problems);
     }
 
@@ -351,7 +351,7 @@ class NetworkCheckTest {
                 }""", netWith("tank_1", tank));
 
         assertTrue(problems.stream().noneMatch(problem ->
-                        problem.message().contains("Seite")),
+                        German.of(problem.message()).contains("Seite")),
                 () -> "ohne Filter darf die Art nicht geraten werden: " + problems);
     }
 
@@ -368,7 +368,7 @@ class NetworkCheckTest {
                 }""", net(List.of("kiste", "ofen"), List.of()));
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("kist")),
+                        German.of(problem.message()).contains("kist")),
                 () -> "der Vertipper in der Liste muss auffallen: " + problems);
     }
 }

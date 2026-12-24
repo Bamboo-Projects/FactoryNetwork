@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.network.packet;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.FactoryNetwork;
 import dev.devpanda.factorynetwork.block.entity.ControllerBlockEntity;
 import dev.devpanda.factorynetwork.lang.Project;
@@ -81,20 +82,20 @@ public record SaveDraftPacket(BlockPos controller, Map<String, String> files, lo
                 // The same protection as for applying: an overwritten draft
                 // is lost work, even if it never ran.
                 if (!DeployProgramPacket.mayEdit(player, controller)) {
-                    reply(packet, player, controller, false, "Keine Berechtigung zum Speichern. Der Text bleibt lokal erhalten.");
+                    reply(packet, player, controller, false, Msg.of("msg.factorynetwork.save_draft_packet.no_permission_save_text_kept_locally"));
                     player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
                             "message.factorynetwork.protection.denied"));
                     return;
                 }
                 if (!menu.charge(player, dev.devpanda.factorynetwork.network.Power.REMOTE_ACTION)) {
-                    reply(packet, player, controller, false, "Nicht genug Energie zum Speichern. Der Text bleibt lokal erhalten.");
+                    reply(packet, player, controller, false, Msg.of("msg.factorynetwork.save_draft_packet.not_enough_energy_save_text_kept"));
                     return;
                 }
                 controller.acceptDraft(new Project(packet.files()),
                         player.getUUID(), player.getGameProfile().getName());
                 boolean accepted = controller.draft().files().equals(packet.files());
                 reply(packet, player, controller, accepted,
-                        accepted ? "" : "Ein Teil des Entwurfs ist durch eine Dateisperre geschützt. Bitte die Änderungen abgleichen.");
+                        accepted ? "" : Msg.of("msg.factorynetwork.save_draft_packet.part_draft_protected_by_file_lock"));
             }
         });
     }

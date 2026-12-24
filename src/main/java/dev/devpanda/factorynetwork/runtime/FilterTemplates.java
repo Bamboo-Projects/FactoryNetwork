@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
 import dev.devpanda.factorynetwork.lang.ast.Program;
@@ -77,8 +78,8 @@ public final class FilterTemplates {
      * name, rather than in the template.
      */
     private static ScriptError empty(Decl.FilterTemplate template) {
-        return new ScriptError("Die Vorlage " + template.name() + " trifft nichts.",
-                "Gibt es die Gegenstände in diesem Pack? Und nimmt eine except-Zeile "
-                        + "vielleicht alles wieder heraus?");
+        return new ScriptError(Msg.of("msg.factorynetwork.interpreter.template_matches_nothing",
+                template.name()),
+                Msg.of("msg.factorynetwork.interpreter.do_items_exist_this_pack_does"));
     }
 }

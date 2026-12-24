@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.German;
 import dev.devpanda.factorynetwork.lang.parse.Parser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -115,7 +116,7 @@ class ListMemberTest {
 
         interpreter.call("zeigen", List.of());
 
-        assertEquals(List.of("nichts"), host.logs,
+        assertEquals(List.of("nichts"), host.logs.stream().map(German::of).toList(),
                 "eine leere Maschine ist kein Fehler");
     }
 
@@ -300,7 +301,7 @@ class ListMemberTest {
         // Without a kind, it.item is no information that can be invented.
         ScriptError error = org.junit.jupiter.api.Assertions.assertThrows(
                 ScriptError.class, () -> interpreter.call("zeigen", List.of()));
-        assertTrue(error.getMessage().contains("Art"), error.getMessage());
+        assertTrue(German.of(error.getMessage()).contains("Art"), German.of(error.getMessage()));
     }
 
     // ---- Lists in the program ----------------------------------------------

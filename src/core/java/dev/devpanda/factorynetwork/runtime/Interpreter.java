@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.ast.Block;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
@@ -117,7 +118,7 @@ public final class Interpreter {
          * @param what the selection, or {@link Value.Nothing} for everything
          */
         default long countIn(String device, Value what) {
-            throw new ScriptError("Ohne Welt lässt sich nicht in ein Gerät sehen.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.without_world_there_no_looking_into"));
         }
 
         /**
@@ -143,7 +144,7 @@ public final class Interpreter {
          * world, by contrast, cannot look at all and says so.
          */
         default long energyIn(String device) {
-            throw new ScriptError("Ohne Welt lässt sich kein Stromstand ablesen.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.without_world_no_power_level_can"));
         }
 
         /**
@@ -158,7 +159,7 @@ public final class Interpreter {
          * @return whether the click went through
          */
         default boolean clickAt(String device) {
-            throw new ScriptError("Ohne Welt lässt sich nichts anfassen.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.without_world_nothing_can_touched"));
         }
 
         /**
@@ -173,7 +174,7 @@ public final class Interpreter {
          * different from "does not exist here".
          */
         default long networkPower() {
-            throw new ScriptError("Ohne Welt gibt es keinen Netzvorrat.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.without_world_there_no_network_supply"));
         }
 
         /**
@@ -185,7 +186,7 @@ public final class Interpreter {
          * with thirty.
          */
         default long networkCapacity() {
-            throw new ScriptError("Ohne Welt gibt es keinen Netzvorrat.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.without_world_there_no_network_supply"));
         }
 
         /**
@@ -356,7 +357,7 @@ public final class Interpreter {
         Decl.Fn function = program.functions().stream()
                 .filter(candidate -> candidate.name().equals(name))
                 .findFirst()
-                .orElseThrow(() -> new ScriptError("Unbekannte Funktion " + name + "."));
+                .orElseThrow(() -> new ScriptError(Msg.of("msg.factorynetwork.flow_engine.unknown_function", name)));
         return invoke(function.parameters().stream().map(Decl.Param::name).toList(),
                 arguments, function.body());
     }
@@ -433,8 +434,9 @@ public final class Interpreter {
 
     private void execute(Stmt statement) {
         if (++steps > maxSteps) {
-            throw new ScriptError("Der Ablauf ist zu lang geworden und wurde angehalten.",
-                    "Mehr als " + maxSteps + " Schritte. Gehört das in einen Worker?");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.flow_ran_for_too_long_was"),
+                    Msg.of("msg.factorynetwork.interpreter.more_than_steps_does_this_belong",
+                            maxSteps));
         }
         switch (statement) {
             case Stmt.Let let -> declare(let.name(), evaluate(let.value()));
@@ -451,12 +453,10 @@ public final class Interpreter {
             case Stmt.Emit emit -> emit(emit.eventName(),
                     emit.arguments().stream().map(argument -> evaluate(argument.value())).toList());
             case Stmt.Sleep ignored -> throw new ScriptError(
-                    "Hier lässt sich nicht warten.",
-                    "sleep gibt es nur in Abläufen. Ein Worker prüft bei jedem Tick "
-                            + "aufs Neue und braucht deshalb keine Wartezeit — was "
-                            + "warten soll, gehört in eine Funktion.");
+                    Msg.of("msg.factorynetwork.interpreter.you_cannot_wait_here"),
+                    Msg.of("msg.factorynetwork.interpreter.sleep_only_works_flows_worker_checks"));
             case Stmt.Invalid ignored -> throw new ScriptError(
-                    "Hier steht etwas, das nicht gelesen werden konnte.");
+                    Msg.of("msg.factorynetwork.interpreter.there_something_here_that_could_not"));
         }
     }
 
@@ -473,8 +473,8 @@ public final class Interpreter {
     private void executeWhile(Stmt.While loop) {
         while (truth(evaluate(loop.condition()))) {
             if (++steps > maxSteps) {
-                throw new ScriptError("Die Schleife läuft zu lange.",
-                        "Dauerhafte Aufgaben gehören in einen Worker, nicht in eine Schleife.");
+                throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.loop_runs_for_too_long"),
+                        Msg.of("msg.factorynetwork.interpreter.permanent_tasks_belong_worker_not_loop"));
             }
             try {
                 execute(loop.body());
@@ -512,8 +512,9 @@ public final class Interpreter {
             case Value.Selection selection -> selection.keys().stream()
                     .map(key -> (Value) new Value.Resource(selection.kind(), key)).toList();
             default -> throw new ScriptError(
-                    "Darüber lässt sich nicht laufen: " + iterable.describe() + ".",
-                    "for braucht eine Liste, etwa storage.items() oder tag:c/ores.");
+                    Msg.of("msg.factorynetwork.interpreter.this_cannot_looped_over",
+                            iterable.describe()),
+                    Msg.of("msg.factorynetwork.interpreter.for_needs_list_such_as_storage"));
         };
     }
 
@@ -562,7 +563,7 @@ public final class Interpreter {
                 }
                 case Stmt.Assign assign -> {
                     if (!(assign.target() instanceof Expr.Name name)) {
-                        throw new ScriptError("Dorthin lässt sich nichts zuweisen.");
+                        throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.nothing_can_assigned_that"));
                     }
                     Value assigned = evaluate(assign.value());
                     if (!scope.assign(name.value(), assigned)) {
@@ -571,10 +572,8 @@ public final class Interpreter {
                         // and a flow is everything that runs via a button,
                         // an event or an await, so almost everything.
                         if (host.global(name.value()) == null) {
-                            throw new ScriptError("Unbekannter Name " + name.value() + ".",
-                                    "Neue Namen bekommen ein let davor. Ein Wert, den alle "
-                                            + "Dateien sehen sollen, bekommt ein global auf "
-                                            + "oberster Ebene.");
+                            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.unknown_name", name.value()),
+                                    Msg.of("msg.factorynetwork.interpreter.new_names_get_let_front_value"));
                         }
                         writeGlobal(name.value(), assigned);
                     }
@@ -622,14 +621,14 @@ public final class Interpreter {
                 case Stmt.Sleep sleep -> {
                     Value duration = evaluate(sleep.duration());
                     if (!(duration instanceof Value.Duration ticks)) {
-                        throw new ScriptError("sleep braucht eine Zeitangabe, etwa 5s.");
+                        throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.sleep_needs_time_such_as_5s"));
                     }
                     yield new Step.Sleep(gameTime + ticks.ticks());
                 }
                 case Stmt.For loop -> new Step.ForEach(loop.body(), loop.variable(),
                         entriesOf(loop.iterable()));
                 case Stmt.Invalid ignored2 -> throw new ScriptError(
-                        "Hier steht etwas, das nicht gelesen werden konnte.");
+                        Msg.of("msg.factorynetwork.interpreter.there_something_here_that_could_not"));
             };
         } finally {
             externalScope = previous;
@@ -649,7 +648,7 @@ public final class Interpreter {
         if (await.timeout() != null) {
             Value timeout = evaluate(await.timeout());
             if (!(timeout instanceof Value.Duration ticks)) {
-                throw new ScriptError("timeout braucht eine Zeitangabe, etwa 30s.");
+                throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.timeout_needs_time_such_as_30s"));
             }
             deadline = gameTime + ticks.ticks();
         }
@@ -713,20 +712,21 @@ public final class Interpreter {
             return null;
         }
         if (instance.ambiguous()) {
-            throw new ScriptError("Zu " + instanceName + " passen mehrere Vorlagen.",
-                    "Die Anlage hat die Geräte von mehr als einer — benenne eines um.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.several_templates_match",
+                    instanceName),
+                    Msg.of("msg.factorynetwork.interpreter.installation_has_devices_more_than_one"));
         }
         if (!instance.missing().isEmpty()) {
-            throw new ScriptError("Der Anlage " + instanceName + " fehlt "
-                    + String.join(", ", instance.missing()) + ".",
-                    "Solange etwas fehlt, nimmt sie keine Aufrufe an.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.installation_missing",
+                    instanceName, String.join(", ", instance.missing())),
+                    Msg.of("msg.factorynetwork.interpreter.accepts_no_calls_while_something_missing"));
         }
         Decl.Fn function = instance.template().functions().stream()
                 .filter(candidate -> candidate.name().equals(functionName))
                 .findFirst().orElse(null);
         if (function == null) {
-            throw new ScriptError(instance.template().name() + " kennt kein "
-                    + functionName + ".");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.has_no",
+                    instance.template().name(), functionName));
         }
         return new Step.Invoke(
                 function.parameters().stream().map(Decl.Param::name).toList(),
@@ -820,14 +820,12 @@ public final class Interpreter {
             case Expr.Member member -> member(member);
             case Expr.Call call -> call(call);
             case Expr.Await ignored -> throw new ScriptError(
-                    "Hier lässt sich nicht warten.",
-                    "await gibt es nur in Abläufen — in Funktionen und on-Blöcken. "
-                            + "In einer Bedingung oder einem Worker wäre nicht zu "
-                            + "sagen, worauf das Warten den Rest anhalten sollte.");
+                    Msg.of("msg.factorynetwork.interpreter.you_cannot_wait_here"),
+                    Msg.of("msg.factorynetwork.interpreter.await_only_works_flows_functions_on"));
             case Expr.Lambda ignored -> throw new ScriptError(
-                    "Eine Funktion als Wert kann diese Fassung noch nicht.");
+                    Msg.of("msg.factorynetwork.interpreter.this_version_does_not_support_function"));
             case Expr.Invalid ignored -> throw new ScriptError(
-                    "Hier steht etwas, das nicht gelesen werden konnte.");
+                    Msg.of("msg.factorynetwork.interpreter.there_something_here_that_could_not"));
         };
     }
 
@@ -926,9 +924,8 @@ public final class Interpreter {
      * resolves on their own must report on their own.
      */
     private static ScriptError nothingSelected() {
-        return new ScriptError("Die Auswahl trifft nichts.",
-                "Gibt es den Gegenstand oder den Tag in diesem Pack? Und nimmt das "
-                        + "except vielleicht alles wieder heraus?");
+        return new ScriptError(Msg.of("msg.factorynetwork.interpreter.selection_matches_nothing"),
+                Msg.of("msg.factorynetwork.interpreter.does_item_or_tag_exist_this"));
     }
 
     /**
@@ -939,8 +936,8 @@ public final class Interpreter {
      * did not foresee — and an empty list is exactly what is meant there.
      */
     private Value rangeList(Expr.Range range) {
-        long from = Math.round(number(evaluate(range.from()), "Bereich"));
-        long to = Math.round(number(evaluate(range.to()), "Bereich"));
+        long from = Math.round(number(evaluate(range.from()), Msg.of("msg.factorynetwork.interpreter.range")));
+        long to = Math.round(number(evaluate(range.to()), Msg.of("msg.factorynetwork.interpreter.range")));
         List<Value> entries = new java.util.ArrayList<>();
         for (long i = from; i <= to; i++) {
             entries.add(new Value.Int(i));
@@ -988,9 +985,9 @@ public final class Interpreter {
         if (found.isEmpty()) {
             // The message names the template: without it the player would
             // look where they wrote the name, rather than in the template.
-            throw new ScriptError("Die Vorlage " + template.name() + " trifft nichts.",
-                    "Gibt es die Gegenstände in diesem Pack? Und nimmt eine except-Zeile "
-                            + "vielleicht alles wieder heraus?");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.template_matches_nothing",
+                    template.name()),
+                    Msg.of("msg.factorynetwork.interpreter.do_items_exist_this_pack_does"));
         }
         return new Value.Selection(kind, List.copyOf(found), -1);
     }
@@ -1047,8 +1044,8 @@ public final class Interpreter {
             return new Value.Device(name);
         }
         String suggestion = host.suggestDevice(name);
-        throw new ScriptError("Unbekannter Name " + name + ".",
-                suggestion == null ? null : "Meintest du " + suggestion + "?");
+        throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.unknown_name", name),
+                suggestion == null ? null : Msg.of("msg.factorynetwork.interpreter.did_you_mean", suggestion));
     }
 
     private Value unary(Expr.Unary unary) {
@@ -1059,7 +1056,8 @@ public final class Interpreter {
                 case Value.Int value -> new Value.Int(-value.value());
                 case Value.Decimal value -> new Value.Decimal(-value.value());
                 default -> throw new ScriptError(
-                        "Das lässt sich nicht negieren: " + operand.describe() + ".");
+                        Msg.of("msg.factorynetwork.interpreter.this_cannot_negated",
+                                operand.describe()));
             };
         };
     }
@@ -1100,13 +1098,13 @@ public final class Interpreter {
             case MUL -> numberValue(a * b, whole);
             case DIV -> {
                 if (b == 0) {
-                    throw new ScriptError("Durch null lässt sich nicht teilen.");
+                    throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.division_by_zero_not_possible"));
                 }
                 yield numberValue(a / b, whole);
             }
             case MOD -> {
                 if (b == 0) {
-                    throw new ScriptError("Durch null lässt sich nicht teilen.");
+                    throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.division_by_zero_not_possible"));
                 }
                 yield numberValue(a % b, whole);
             }
@@ -1114,7 +1112,7 @@ public final class Interpreter {
             case LTE -> new Value.Bool(a <= b);
             case GT -> new Value.Bool(a > b);
             case GTE -> new Value.Bool(a >= b);
-            default -> throw new ScriptError("Unbekannte Rechnung.");
+            default -> throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.unknown_operation"));
         };
     }
 
@@ -1129,10 +1127,8 @@ public final class Interpreter {
                 case "power" -> new Value.Int(host.networkPower());
                 case "capacity" -> new Value.Int(host.networkCapacity());
                 default -> throw new ScriptError(
-                        "Am Netz gibt es kein " + name + ".",
-                        "Bekannt sind power und capacity, beide in FE. "
-                                + "Der Stand einer einzelnen Maschine ist "
-                                + "geraet.energy().");
+                        Msg.of("msg.factorynetwork.interpreter.network_has_no", name),
+                        Msg.of("msg.factorynetwork.interpreter.known_power_capacity_both_fe_level"));
             };
         }
         if (target instanceof Value.Device device) {
@@ -1143,9 +1139,8 @@ public final class Interpreter {
                 // — "known are online and name" concealed exactly that and
                 // let them believe there was nothing more.
                 default -> throw new ScriptError(
-                        "Ein Gerät hat kein " + name + ".",
-                        "Ohne Klammern gibt es nur online und name. Mit Klammern: "
-                                + "redstone(), count(…), insert(…), items() und click().");
+                        Msg.of("msg.factorynetwork.interpreter.device_has_no", name),
+                        Msg.of("msg.factorynetwork.interpreter.without_parentheses_there_only_online_name"));
             };
         }
         Value entry = entryMember(target, name);
@@ -1153,11 +1148,12 @@ public final class Interpreter {
             return entry;
         }
         if (target instanceof Value.Group group) {
-            throw new ScriptError("Eine Gruppe hat kein " + name + ".",
-                    "Mit Klammern: " + group.name() + ".members() und "
-                            + group.name() + ".send(…).");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.group_has_no", name),
+                    Msg.of("msg.factorynetwork.interpreter.with_parentheses_members_send",
+                            group.name(), group.name()));
         }
-        throw new ScriptError("Auf " + target.describe() + " gibt es kein " + name + ".");
+        throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.has_no_2", target.describe(),
+                name));
     }
 
     /**
@@ -1192,11 +1188,11 @@ public final class Interpreter {
     }
 
     private static Value throwNoSingleKind(Kind kind, int kinds) {
-        throw new ScriptError("Diese Auswahl meint " + (kinds == 0 ? "keine" : kinds)
-                + " Art" + (kinds == 1 ? "" : "en") + ".",
-                "it." + kind.prefix() + " gibt es nur an einem Posten, der genau eine "
-                        + "Art meint — etwa aus storage.items(). Bei einer Vorlage oder "
-                        + "einem Tag wäre die eine Art geraten.");
+        throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.this_selection_means_kind_s",
+                kinds == 0 ? Msg.of("msg.factorynetwork.interpreter.no") : kinds,
+                kinds == 1 ? "" : "en"),
+                Msg.of("msg.factorynetwork.interpreter.only_exists_on_entry_that_means",
+                        kind.prefix()));
     }
 
     private Value call(Expr.Call call) {
@@ -1228,7 +1224,7 @@ public final class Interpreter {
         if (call.callee() instanceof Expr.Name name) {
             return callFree(name.value(), arguments);
         }
-        throw new ScriptError("Das lässt sich nicht aufrufen.");
+        throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.this_cannot_called"));
     }
 
     private Value callMember(Expr.Member member, List<Value> arguments) {
@@ -1263,10 +1259,9 @@ public final class Interpreter {
                         arguments.isEmpty() ? Value.Nothing.get() : arguments.get(0),
                         new Value.Builtin("storage"), group));
                 default -> throw new ScriptError(
-                        "Eine Gruppe kann kein " + name + ".",
-                        "Bekannt sind members und send. Was ein einzelnes Gerät kann, "
-                                + "fragt man an einem Mitglied: "
-                                + group.name() + ".members().first()." + name + "()");
+                        Msg.of("msg.factorynetwork.interpreter.group_cannot_do", name),
+                        Msg.of("msg.factorynetwork.interpreter.known_members_send_what_single_device",
+                                group.name(), name));
             };
         }
         if (target instanceof Value.Device device) {
@@ -1310,12 +1305,12 @@ public final class Interpreter {
                 // entails.
                 case "click" -> new Value.Bool(host.clickAt(device.name()));
                 default -> throw new ScriptError(
-                        "Ein Gerät kann kein " + name + ".",
-                        "Bekannt sind redstone, count, insert, items, slots, energy "
-                                + "und click.");
+                        Msg.of("msg.factorynetwork.interpreter.device_cannot_do", name),
+                        Msg.of("msg.factorynetwork.interpreter.known_redstone_count_insert_items_slots_2"));
             };
         }
-        throw new ScriptError("Auf " + target.describe() + " gibt es kein " + name + ".");
+        throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.has_no_2", target.describe(),
+                name));
     }
 
     /**
@@ -1327,8 +1322,8 @@ public final class Interpreter {
      */
     private static List<Integer> slotNumbers(List<Value> arguments) {
         if (arguments.isEmpty()) {
-            throw new ScriptError("slots braucht eine Fachnummer.",
-                    "Zum Beispiel: brecher_1.slots(2) oder brecher_1.slots(1..5)");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.slots_needs_slot_number"),
+                    Msg.of("msg.factorynetwork.interpreter.for_example_crusher_1_slots_2"));
         }
         Value first = arguments.get(0);
         if (first instanceof Value.Int single) {
@@ -1343,8 +1338,8 @@ public final class Interpreter {
             }
             return List.copyOf(found);
         }
-        throw new ScriptError("slots erwartet eine Zahl oder einen Bereich.",
-                "Zum Beispiel: brecher_1.slots(2) oder brecher_1.slots(1..5)");
+        throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.slots_expects_number_or_range"),
+                Msg.of("msg.factorynetwork.interpreter.for_example_crusher_1_slots_2"));
     }
 
     /**
@@ -1388,8 +1383,8 @@ public final class Interpreter {
             case "count" -> new Value.Int(list.entries().size());
             case "plus" -> {
                 if (arguments.isEmpty()) {
-                    throw new ScriptError("plus braucht den Wert, der dazukommt.",
-                            "Zum Beispiel: warteschlange = warteschlange.plus(\"eisen\")");
+                    throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.plus_needs_value_add"),
+                            Msg.of("msg.factorynetwork.interpreter.for_example_queue_queue_plus_iron"));
                 }
                 List<Value> longer = new java.util.ArrayList<>(list.entries());
                 longer.add(arguments.get(0));
@@ -1400,8 +1395,8 @@ public final class Interpreter {
             // only one has a queue, and for that there are first and rest.
             case "without" -> {
                 if (arguments.isEmpty()) {
-                    throw new ScriptError("without braucht den Wert, der wegfällt.",
-                            "Zum Beispiel: warteschlange.without(\"eisen\")");
+                    throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.without_needs_value_drop"),
+                            Msg.of("msg.factorynetwork.interpreter.for_example_queue_without_iron"));
                 }
                 List<Value> kept = new java.util.ArrayList<>();
                 for (Value entry : list.entries()) {
@@ -1442,12 +1437,11 @@ public final class Interpreter {
             // an argument they do end up here, and then exactly that is
             // missing.
             case "where", "sort" -> throw new ScriptError(
-                    name + " braucht einen Ausdruck.",
-                    "Zum Beispiel: items().where(it) oder items().sort(it).");
+                    Msg.of("msg.factorynetwork.interpreter.needs_expression", name),
+                    Msg.of("msg.factorynetwork.interpreter.for_example_items_where_or_items"));
             default -> throw new ScriptError(
-                    "Eine Liste kann kein " + name + ".",
-                    "Bekannt sind count, first, sum, where, sort, plus, without "
-                            + "und rest.");
+                    Msg.of("msg.factorynetwork.interpreter.list_cannot_do", name),
+                    Msg.of("msg.factorynetwork.interpreter.known_count_first_sum_where_sort"));
         };
     }
 
@@ -1529,7 +1523,7 @@ public final class Interpreter {
         boolean known = program.functions().stream()
                 .anyMatch(function -> function.name().equals(name));
         if (!known) {
-            throw new ScriptError("Unbekannte Funktion " + name + ".");
+            throw new ScriptError(Msg.of("msg.factorynetwork.flow_engine.unknown_function", name));
         }
         // User-defined calls get a fresh frame, but the same counter.
         int outerSteps = steps;
@@ -1569,14 +1563,14 @@ public final class Interpreter {
             // die and not five sixths of one.
             case "random" -> {
                 if (arguments.size() < 2) {
-                    throw new ScriptError("random braucht zwei Zahlen.",
-                            "Zum Beispiel: random(1, 6) — beide Enden zählen mit.");
+                    throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.random_needs_two_numbers"),
+                            Msg.of("msg.factorynetwork.interpreter.for_example_random_1_6_both"));
                 }
                 long from = Math.round(number(arguments.get(0), "random"));
                 long to = Math.round(number(arguments.get(1), "random"));
                 if (to < from) {
-                    throw new ScriptError("Bei random ist die zweite Zahl die größere.",
-                            "random(1, 6), nicht random(6, 1).");
+                    throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.random_second_number_larger_one"),
+                            Msg.of("msg.factorynetwork.interpreter.random_1_6_not_random_6"));
                 }
                 yield new Value.Int(from + (long) (Math.random() * (to - from + 1)));
             }
@@ -1586,8 +1580,8 @@ public final class Interpreter {
 
     private double single(String name, List<Value> arguments) {
         if (arguments.isEmpty()) {
-            throw new ScriptError(name + " braucht eine Zahl.",
-                    "Zum Beispiel: " + name + "(3.6)");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.needs_number", name),
+                    Msg.of("msg.factorynetwork.interpreter.for_example_3_6", name));
         }
         return number(arguments.get(0), name);
     }
@@ -1596,8 +1590,8 @@ public final class Interpreter {
     private Value fold(String name, List<Value> arguments,
                        java.util.function.DoubleBinaryOperator step) {
         if (arguments.isEmpty()) {
-            throw new ScriptError(name + " braucht mindestens zwei Zahlen.",
-                    "Zum Beispiel: " + name + "(64, vorhanden)");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.needs_at_least_two_numbers", name),
+                    Msg.of("msg.factorynetwork.interpreter.for_example_64_available", name));
         }
         double result = number(arguments.get(0), name);
         for (int i = 1; i < arguments.size(); i++) {
@@ -1618,7 +1612,7 @@ public final class Interpreter {
 
     private void assign(Stmt.Assign assign) {
         if (!(assign.target() instanceof Expr.Name name)) {
-            throw new ScriptError("Dorthin lässt sich nichts zuweisen.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.nothing_can_assigned_that"));
         }
         Value value = evaluate(assign.value());
         for (Map<String, Value> scope : scopes) {
@@ -1633,9 +1627,8 @@ public final class Interpreter {
             writeGlobal(name.value(), value);
             return;
         }
-        throw new ScriptError("Unbekannter Name " + name.value() + ".",
-                "Neue Namen bekommen ein let davor. Ein Wert, den alle Dateien "
-                        + "sehen sollen, bekommt ein global auf oberster Ebene.");
+        throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.unknown_name", name.value()),
+                Msg.of("msg.factorynetwork.interpreter.new_names_get_let_front_value"));
     }
 
     /**
@@ -1652,11 +1645,10 @@ public final class Interpreter {
         if (value instanceof Value.ValueList list
                 && list.entries().size() > maxGlobalList) {
             throw new ScriptError(
-                    "Die Liste " + name + " wird zu lang (" + list.entries().size()
-                            + " von " + maxGlobalList + ").",
-                    "Ein globaler Wert übersteht den Neustart und liegt in der "
-                            + "Weltdatei. Nimm heraus, was erledigt ist — "
-                            + name + " = " + name + ".rest()");
+                    Msg.of("msg.factorynetwork.interpreter.list_getting_too_long", name,
+                            list.entries().size(), maxGlobalList),
+                    Msg.of("msg.factorynetwork.interpreter.global_value_survives_restart_stored_world",
+                            name, name));
         }
         host.setGlobal(name, value);
     }
@@ -1679,7 +1671,7 @@ public final class Interpreter {
     private Value lookup(String name) {
         Value value = find(name);
         if (value == null) {
-            throw new ScriptError(name + " gibt es hier nicht.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.interpreter.does_not_exist_here", name));
         }
         return value;
     }
@@ -1716,8 +1708,8 @@ public final class Interpreter {
             case Value.Int number -> number.value() != 0;
             case Value.Nothing ignored -> false;
             default -> throw new ScriptError(
-                    "Hier wird wahr oder falsch erwartet, gefunden wurde "
-                            + value.describe() + ".");
+                    Msg.of("msg.factorynetwork.interpreter.true_or_false_expected_here_but",
+                            value.describe()));
         };
     }
 
@@ -1727,7 +1719,8 @@ public final class Interpreter {
             case Value.Decimal number -> number.value();
             case Value.Duration duration -> duration.ticks();
             default -> throw new ScriptError(
-                    "Mit " + value.describe() + " lässt sich nicht rechnen (" + operation + ").");
+                    Msg.of("msg.factorynetwork.interpreter.cannot_used_calculations",
+                            value.describe(), operation));
         };
     }
 

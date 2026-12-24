@@ -40,6 +40,6 @@ class SelectorWordsTest {
         // missing in a run without a mod list.
         SelectorWords.Unavailable chemical = SelectorWords.unavailable("chemical");
         assertNotNull(chemical);
-        assertTrue(chemical.message().contains("Mekanism"));
+        assertTrue(German.of(chemical.message()).contains("Mekanism"));
     }
 }

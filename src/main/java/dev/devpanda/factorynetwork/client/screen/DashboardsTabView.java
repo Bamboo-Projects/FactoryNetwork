@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.client.ClientDisplayState;
 import dev.devpanda.factorynetwork.network.packet.DisplayActionPacket;
 import dev.devpanda.factorynetwork.network.packet.DisplayStatePacket;
@@ -101,7 +102,7 @@ public class DashboardsTabView {
             graphics.fill(x + 3, line + LINE, right, line + LINE + 1, 0x22FFFFFF);
             line += LINE + 4;
             for (int i = 0; i < panel.lines().size(); i++) {
-                String content = panel.lines().get(i);
+                String content = Texts.show(panel.lines().get(i));
                 final int lineIndex = i;
                 DisplayStatePacket.Button button = panel.buttons().stream()
                         .filter(candidate -> candidate.line() == lineIndex)

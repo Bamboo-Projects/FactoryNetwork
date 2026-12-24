@@ -119,8 +119,8 @@ class LexerTest {
         void unknownUnitIsReported() {
             Lexer.LexResult result = Lexer.tokenize("30x");
             assertTrue(result.hasErrors());
-            assertTrue(result.diagnostics().get(0).message().contains("Einheit"));
-            assertTrue(result.diagnostics().get(0).hint().contains("Ticks"));
+            assertTrue(German.of(result.diagnostics().get(0).message()).contains("Einheit"));
+            assertTrue(German.of(result.diagnostics().get(0).hint()).contains("Ticks"));
         }
 
         @Test
@@ -232,14 +232,14 @@ class LexerTest {
         void unterminatedStringIsReported() {
             Lexer.LexResult result = Lexer.tokenize("let a = \"offen");
             assertTrue(result.hasErrors());
-            assertTrue(result.diagnostics().get(0).message().contains("Text"));
+            assertTrue(German.of(result.diagnostics().get(0).message()).contains("Text"));
         }
 
         @Test
         void unterminatedBacktickIsReported() {
             Lexer.LexResult result = Lexer.tokenize("let a = `offen");
             assertTrue(result.hasErrors());
-            assertTrue(result.diagnostics().get(0).message().contains("Rückstrichen"));
+            assertTrue(German.of(result.diagnostics().get(0).message()).contains("Rückstrichen"));
         }
 
         @Test
@@ -247,7 +247,7 @@ class LexerTest {
         void singleAmpersandSuggestsTheDouble() {
             Lexer.LexResult result = Lexer.tokenize("a & b");
             assertTrue(result.hasErrors());
-            assertTrue(result.diagnostics().get(0).hint().contains("&&"));
+            assertTrue(German.of(result.diagnostics().get(0).hint()).contains("&&"));
         }
 
         @Test

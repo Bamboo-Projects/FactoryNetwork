@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.lang.Msg;
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.platform.client.Keys;
 import dev.devpanda.factorynetwork.client.ClientDeployState;
 import dev.devpanda.factorynetwork.client.ClientNetworkState;
@@ -75,28 +77,27 @@ public class CodeScreen extends Screen {
      * Ctrl+H and F2 are there, but anyone who doesn't know they exist never
      * uses them — and the editor feels poorer than it is.
      *
-     * <p>Hard-coded and not in the language file: these are key names, and
-     * those are the same in every language. What they do sits beside them and
-     * comes from the language file.
+     * <p>The key names come from the language file as well: a keyboard says
+     * Strg in German and Ctrl in English.
      */
     private static final String[][] HELP = {
-            {"Strg+Leer", "help.suggest"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_space"), "help.suggest"},
             {"Tab", "help.accept"},
-            {"Strg+F", "help.find"},
-            {"Strg+H", "help.replace"},
-            {"Strg+Z", "help.undo"},
-            {"Strg+Umschalt+Z", "help.redo"},
-            {"Strg+D", "help.duplicate"},
-            {"Tab / Umschalt+Tab", "help.indent"},
-            {"Strg+Links / Rechts", "help.word"},
-            {"Strg+Pos1 / Ende", "help.ends"},
-            {"Umschalt+Rollen", "help.sideways"},
-            {"Strg+Eingabe", "help.deploy"},
-            {"Strg+Klick", "help.goto"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_f"), "help.find"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_h"), "help.replace"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_z"), "help.undo"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_shift_z"), "help.redo"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_d"), "help.duplicate"},
+            {Msg.of("msg.factorynetwork.code_screen.tab_shift_tab"), "help.indent"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_left_right"), "help.word"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_home_end"), "help.ends"},
+            {Msg.of("msg.factorynetwork.code_screen.shift_scroll"), "help.sideways"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_enter"), "help.deploy"},
+            {Msg.of("msg.factorynetwork.code_screen.ctrl_click"), "help.goto"},
             {"F2", "help.rename"},
             {"F4", "help.request"},
             {"F8", "help.problems"},
-            {"Rechtsklick", "help.menu"},
+            {Msg.of("msg.factorynetwork.code_screen.right_click"), "help.menu"},
             {"F1", "help.close"},
     };
 
@@ -213,7 +214,7 @@ public class CodeScreen extends Screen {
         }
         Diagnostic first = problems.get(0);
         String where = first.file().equals(open) ? "" : first.file() + " ";
-        status = where + first.span().line() + ": " + first.message();
+        status = where + first.span().line() + ": " + Texts.show(first.message());
         if (problems.size() > 1) {
             // The first one is spelled out, the others are at least counted:
             // a footer that shows one message reads as "there is one".
@@ -420,7 +421,7 @@ public class CodeScreen extends Screen {
         int keyWidth = 0;
         int textWidth = 0;
         for (String[] entry : HELP) {
-            keyWidth = Math.max(keyWidth, font.width(FnFonts.mono(entry[0])));
+            keyWidth = Math.max(keyWidth, font.width(FnFonts.mono(Texts.show(entry[0]))));
             textWidth = Math.max(textWidth, font.width(Component.translatable(
                     "screen.factorynetwork.code." + entry[1])));
         }
@@ -438,7 +439,7 @@ public class CodeScreen extends Screen {
 
         for (int i = 0; i < rows; i++) {
             int rowY = top + 26 + i * 12;
-            graphics.drawString(font, FnFonts.mono(HELP[i][0]), left + 14, rowY,
+            graphics.drawString(font, FnFonts.mono(Texts.show(HELP[i][0])), left + 14, rowY,
                     TerminalScreen.ACCENT, false);
             graphics.drawString(font, Component.translatable(
                             "screen.factorynetwork.code." + HELP[i][1]),
@@ -500,7 +501,7 @@ public class CodeScreen extends Screen {
             graphics.drawString(font, place, left + 14, rowY, TerminalScreen.ACCENT, false);
             int textX = left + 22 + font.width(place);
             graphics.drawString(font,
-                    font.plainSubstrByWidth(problem.message(), left + boxWidth - 14 - textX),
+                    font.plainSubstrByWidth(Texts.show(problem.message()), left + boxWidth - 14 - textX),
                     textX, rowY, problem.isError() ? TerminalScreen.BAD : TerminalScreen.WARN,
                     false);
         }

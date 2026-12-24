@@ -87,11 +87,12 @@ public final class NetworkCheck {
             return;
         }
         String hint = view.closestConnector(recipe.device())
-                .map(near -> "Meintest du „" + near + "“?")
-                .orElseGet(() -> "Im Netz gibt es: "
-                        + String.join(", ", view.connectors()));
+                .map(near -> Msg.of("msg.factorynetwork.network_check.did_you_mean", near))
+                .orElseGet(() -> Msg.of("msg.factorynetwork.network_check.network_there",
+                        String.join(", ", view.connectors())));
         problems.add(new Diagnostic(Diagnostic.Severity.WARNING, recipe.span(),
-                "Nichts im Netz heißt „" + recipe.device() + "“.", hint));
+                Msg.of("msg.factorynetwork.network_check.nothing_network_called",
+                        recipe.device()), hint));
     }
 
     /**
@@ -118,10 +119,8 @@ public final class NetworkCheck {
             if (part.selection() instanceof Expr.Selector selector
                     && selector.kind() == Expr.Selector.Kind.POWER) {
                 problems.add(new Diagnostic(Diagnostic.Severity.WARNING, part.span(),
-                        "Strom in einem Rezept tut nichts.",
-                        "Die Maschine bekommt ihn über die Stromverteilung, nach ihrem "
-                                + "eigenen Bedarf. Was hier stünde, wäre geraten. Die "
-                                + "Zeile kann weg."));
+                        Msg.of("msg.factorynetwork.network_check.power_recipe_does_nothing"),
+                        Msg.of("msg.factorynetwork.network_check.machine_gets_from_power_distribution_by")));
             }
         }
     }
@@ -143,11 +142,12 @@ public final class NetworkCheck {
             return;
         }
         String hint = view.closestConnector(store.device())
-                .map(near -> "Meintest du „" + near + "“?")
-                .orElseGet(() -> "Im Netz gibt es: "
-                        + String.join(", ", view.connectors()));
+                .map(near -> Msg.of("msg.factorynetwork.network_check.did_you_mean", near))
+                .orElseGet(() -> Msg.of("msg.factorynetwork.network_check.network_there",
+                        String.join(", ", view.connectors())));
         problems.add(new Diagnostic(Diagnostic.Severity.WARNING, store.span(),
-                "Nichts im Netz heißt „" + store.device() + "“.", hint));
+                Msg.of("msg.factorynetwork.network_check.nothing_network_called",
+                        store.device()), hint));
     }
 
     /**
@@ -164,9 +164,9 @@ public final class NetworkCheck {
             return;
         }
         problems.add(new Diagnostic(Diagnostic.Severity.WARNING, template.span(),
-                "Die Vorlage „" + template.name() + "“ verdeckt das Gerät gleichen Namens.",
-                "Wo der Name steht, ist die Vorlage gemeint. Das Gerät ist damit "
-                        + "aus dem Programm nicht mehr erreichbar."));
+                Msg.of("msg.factorynetwork.network_check.template_hides_device_same_name",
+                        template.name()),
+                Msg.of("msg.factorynetwork.network_check.where_name_appears_template_meant_device")));
     }
 
     private static void checkDisplay(Decl.Display display, NetworkView view,
@@ -175,13 +175,14 @@ public final class NetworkCheck {
             return;
         }
         String hint = view.closestDisplay(display.name())
-                .map(near -> "Meintest du „" + near + "“?")
+                .map(near -> Msg.of("msg.factorynetwork.network_check.did_you_mean", near))
                 .orElseGet(() -> view.displays().isEmpty()
-                        ? "Im Netz hängt keine benannte Anzeigewand. Rechtsklick auf "
-                                + "eine Tafel gibt ihr einen Namen."
-                        : "Im Netz gibt es: " + String.join(", ", view.displays()));
+                        ? Msg.of("msg.factorynetwork.network_check.there_no_named_display_wall_network")
+                        : Msg.of("msg.factorynetwork.network_check.network_there",
+                                String.join(", ", view.displays())));
         problems.add(new Diagnostic(Diagnostic.Severity.WARNING, display.span(),
-                "Keine Anzeigewand heißt „" + display.name() + "“ — sie bleibt schwarz.",
+                Msg.of("msg.factorynetwork.network_check.no_display_wall_called_stays_black",
+                        display.name()),
                 hint));
     }
 
@@ -249,17 +250,19 @@ public final class NetworkCheck {
         }
         List<Side> elsewhere = profile.sidesWith(needed);
         String what = switch (needed) {
-            case FLUIDS -> "Flüssigkeiten";
-            case ENERGY -> "Strom";
-            case ITEMS -> "Gegenstände";
+            case FLUIDS -> Msg.of("msg.factorynetwork.device_profile.fluids");
+            case ENERGY -> Msg.of("msg.factorynetwork.device_profile.power");
+            case ITEMS -> Msg.of("msg.factorynetwork.device_profile.items");
         };
         String hint = elsewhere.isEmpty()
-                ? "Diese Maschine nimmt an keiner Seite " + what + " an."
-                : "An " + written(elsewhere) + " ginge es — häng den Connector dorthin.";
+                ? Msg.of("msg.factorynetwork.network_check.this_machine_accepts_no_on_any",
+                        what)
+                : Msg.of("msg.factorynetwork.network_check.on_would_work_attach_connector_there",
+                        written(elsewhere));
         problems.add(new Diagnostic(Diagnostic.Severity.WARNING, name.span(),
-                "Der Connector „" + name.value() + "“ hängt "
-                        + profile.connectedSide().written()
-                        + " — dort nimmt die Maschine keine " + what + " an.",
+                Msg.of("msg.factorynetwork.network_check.connector_attached_machine_accepts_no_there",
+                        name.value(), profile.connectedSide().written(),
+                        what),
                 hint));
     }
 
@@ -269,8 +272,9 @@ public final class NetworkCheck {
         if (words.size() == 1) {
             return words.get(0);
         }
-        return String.join(", ", words.subList(0, words.size() - 1))
-                + " und " + words.get(words.size() - 1);
+        return Msg.of("msg.factorynetwork.network_check.and",
+                String.join(", ", words.subList(0, words.size() - 1)),
+                words.get(words.size() - 1));
     }
 
     private static void checkGroup(Decl.Group group, NetworkView view, Set<String> local,
@@ -405,12 +409,14 @@ public final class NetworkCheck {
             return;
         }
         String hint = view.closestConnector(name.value())
-                .map(near -> "Meintest du „" + near + "“?")
+                .map(near -> Msg.of("msg.factorynetwork.network_check.did_you_mean", near))
                 .orElseGet(() -> view.connectors().isEmpty()
-                        ? "Im Netz gibt es keinen benannten Connector."
-                        : "Im Netz gibt es: " + String.join(", ", view.connectors()));
+                        ? Msg.of("msg.factorynetwork.network_check.there_no_named_connector_network")
+                        : Msg.of("msg.factorynetwork.network_check.network_there",
+                                String.join(", ", view.connectors())));
         problems.add(new Diagnostic(Diagnostic.Severity.WARNING, name.span(),
-                "Nichts im Netz heißt „" + name.value() + "“.", hint));
+                Msg.of("msg.factorynetwork.network_check.nothing_network_called",
+                        name.value()), hint));
     }
 
     /** The names a program assigns itself: groups and multiblocks. */

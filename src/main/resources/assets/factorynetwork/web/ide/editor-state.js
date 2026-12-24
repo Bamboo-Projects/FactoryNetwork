@@ -6,6 +6,9 @@
   else root.FnEditorState = api;
 })(typeof globalThis === 'object' ? globalThis : this, function () {
   'use strict';
+  // Without the page there is no i18n.js; the tests read the German text.
+  const fnText = globalThis.fnText ||
+    ((text, ...values) => text.replace(/\{(\d)\}/g, (whole, index) => values[index]));
   function validName(name) {
     return typeof name === 'string' && name.length <= 96 &&
       /^([a-z0-9_]{1,32}\/)*[a-z0-9_]{1,32}\.mf$/.test(name);
@@ -34,16 +37,16 @@
   }
   function projectError(files) {
     const names = Object.keys(files);
-    if (!names.length || names.length > 128) return 'Ein Projekt braucht zwischen 1 und 128 Dateien.';
+    if (!names.length || names.length > 128) return fnText('Ein Projekt braucht zwischen 1 und 128 Dateien.');
     let bytes = 0;
     const encoder = new TextEncoder();
     for (const name of names) {
-      if (!validName(name)) return 'Ungültiger Dateiname: ' + name;
-      if (typeof files[name] !== 'string') return 'Dateiinhalt muss Text sein: ' + name;
-      if (files[name].length > 65536) return 'Die Datei ist zu lang (höchstens 65.536 Zeichen): ' + name;
+      if (!validName(name)) return fnText('Ungültiger Dateiname: {0}', name);
+      if (typeof files[name] !== 'string') return fnText('Dateiinhalt muss Text sein: {0}', name);
+      if (files[name].length > 65536) return fnText('Die Datei ist zu lang (höchstens 65.536 Zeichen): {0}', name);
       bytes += encoder.encode(name).length + encoder.encode(files[name]).length;
     }
-    return bytes > 262144 ? 'Der Entwurf überschreitet 256 KiB. Teile ihn auf mehrere Controller auf.' : '';
+    return bytes > 262144 ? fnText('Der Entwurf überschreitet 256 KiB. Teile ihn auf mehrere Controller auf.') : '';
   }
   class Session {
     constructor() {

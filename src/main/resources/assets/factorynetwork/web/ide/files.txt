@@ -3,6 +3,7 @@ index.html
 demo.html
 app.js
 editor-state.js
+i18n.js
 ide.css
 worker-source.js
 vs/abap-D-t0cyap.js

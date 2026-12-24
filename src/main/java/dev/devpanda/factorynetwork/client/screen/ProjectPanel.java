@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.client.FnFonts;
 import dev.devpanda.factorynetwork.lang.Diagnostic;
 import dev.devpanda.factorynetwork.lang.Project;
@@ -314,7 +315,7 @@ public class ProjectPanel {
      * {@code datei2.mf} forever, because renaming was too much bother.
      */
     public void addFile() {
-        String name = project.freeNameLike("datei");
+        String name = project.freeNameLike(Texts.of("msg.factorynetwork.sample.file"));
         project = project.with(name, "");
         onChanged.accept(project);
         onOpen.accept(name);

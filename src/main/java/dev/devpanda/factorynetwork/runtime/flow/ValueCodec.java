@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime.flow;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.platform.Nbt;
 import dev.devpanda.factorynetwork.runtime.ScriptError;
 import dev.devpanda.factorynetwork.runtime.Value;
@@ -134,9 +135,9 @@ public final class ValueCodec {
             // this is the more likely case: it is not the codec that is
             // broken, but the mod that brought this kind is missing.
             default -> throw new ScriptError(
-                    "Diese Art von Wert kennt hier niemand: " + type + ".",
-                    "Ein wartender Ablauf hielt sie fest. Wurde eine Mod aus dem "
-                            + "Pack genommen?");
+                    Msg.of("msg.factorynetwork.value_codec.nobody_here_knows_this_kind_value",
+                            type),
+                    Msg.of("msg.factorynetwork.value_codec.waiting_flow_was_holding_was_mod"));
         };
     }
 

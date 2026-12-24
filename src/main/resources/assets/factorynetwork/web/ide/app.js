@@ -23,18 +23,18 @@
   window.fnSetBackground = url => { $('minecraft-background').src = url; };
   function log(message, kind) {
     if (output.length && output[output.length - 1].message === message) return;
-    output.push({ message, kind: kind || '', time: new Date().toLocaleTimeString('de-DE') });
+    output.push({ message, kind: kind || '', time: new Date().toLocaleTimeString([], { hour12: false }) });
     if (output.length > 80) output.shift();
     if (panel === 'output') renderPanel();
   }
   function send(message) {
     if (typeof window.fnSend !== 'function') {
-      latestError = 'Keine Verbindung zum Spiel. Öffne den Editor über ein Factory-Network-Terminal.';
+      latestError = fnText('Keine Verbindung zum Spiel. Öffne den Editor über ein Factory-Network-Terminal.');
       log(latestError, 'error');
       return false;
     }
     try { window.fnSend(message); return true; }
-    catch (error) { latestError = 'Nachricht konnte nicht übertragen werden: ' + error.message; log(latestError, 'error'); return false; }
+    catch (error) { latestError = fnText('Nachricht konnte nicht übertragen werden: {0}', error.message); log(latestError, 'error'); return false; }
   }
   function publish() {
     latestError = '';
@@ -55,7 +55,7 @@
     }
     if (!message) return;
     if (message.type === 'error') {
-      latestError = message.message || 'Die Änderung konnte nicht übernommen werden.';
+      latestError = message.message || fnText('Die Änderung konnte nicht übernommen werden.');
       log(latestError, 'error');
       panel = 'output';
       renderStatus();
@@ -130,18 +130,18 @@
     if (views.has(shownFile)) editor.restoreViewState(views.get(shownFile));
     const holder = session.snapshot && (session.snapshot.locks || {})[shownFile];
     editor.updateOptions({ readOnly: !!holder || !session.connected,
-      readOnlyMessage: { value: holder ? 'Diese Datei wird gerade von ' + holder + ' bearbeitet.' : 'Keine Verbindung zum Controller.' } });
+      readOnlyMessage: { value: holder ? fnText('Diese Datei wird gerade von {0} bearbeitet.', holder) : fnText('Keine Verbindung zum Controller.') } });
     $('editor-empty').hidden = !!model;
     $('editor-empty').textContent = session.connected
-      ? 'Keine Datei geöffnet.\nWähle eine Datei im Projektbaum.'
-      : 'Warte auf das Projekt aus dem Terminal.\nHier werden ausschließlich echte Projektdaten angezeigt.';
-    $('breadcrumb').textContent = model ? session.active + (holder ? '  ·  Bearbeitet von ' + holder : '') : 'Keine Datei geöffnet';
+      ? fnText('Keine Datei geöffnet.\nWähle eine Datei im Projektbaum.')
+      : fnText('Warte auf das Projekt aus dem Terminal.\nHier werden ausschließlich echte Projektdaten angezeigt.');
+    $('breadcrumb').textContent = model ? session.active + (holder ? '  ·  ' + fnText('Bearbeitet von {0}', holder) : '') : fnText('Keine Datei geöffnet');
     renderStatus();
   }
   function updatePosition() {
     const pos = editor && editor.getPosition();
-    $('position').textContent = pos ? 'Zeile ' + pos.lineNumber + ', Spalte ' + pos.column : '';
-    $('line-count').textContent = editor && editor.getModel() ? editor.getModel().getLineCount() + ' Zeilen' : '';
+    $('position').textContent = pos ? fnText('Zeile {0}, Spalte {1}', pos.lineNumber, pos.column) : '';
+    $('line-count').textContent = editor && editor.getModel() ? fnText('{0} Zeilen', editor.getModel().getLineCount()) : '';
   }
   function renderTabs() {
     $('tabs').replaceChildren();
@@ -155,10 +155,10 @@
       label.textContent = session.tabs.some(other => other !== name && other.split('/').pop() === basename) ? name : basename;
       tab.append(label);
       if (changed.has(name)) {
-        const dot = document.createElement('span'); dot.className = 'tab-dirty'; dot.textContent = '●'; dot.title = 'Entwurf noch nicht gespeichert'; tab.append(dot);
+        const dot = document.createElement('span'); dot.className = 'tab-dirty'; dot.textContent = '●'; dot.title = fnText('Entwurf noch nicht gespeichert'); tab.append(dot);
       }
       const close = document.createElement('button'); close.className = 'tab-close'; close.textContent = '×';
-      close.title = 'Tab schließen · Entwurf bleibt erhalten'; close.setAttribute('aria-label', name + ' schließen');
+      close.title = fnText('Tab schließen · Entwurf bleibt erhalten'); close.setAttribute('aria-label', fnText('{0} schließen', name));
       function closeTab() { session.close(name); renderTabs(); renderTree(); showModel(); }
       close.onclick = event => { event.stopPropagation(); closeTab(); };
       tab.onclick = () => selectFile(name);
@@ -199,13 +199,13 @@
         const holder = (session.snapshot.locks || {})[file.path];
         if (holder) {
           const lock = document.createElement('span'); lock.className = 'file-indicator'; lock.textContent = '◆';
-          lock.title = 'Bearbeitet von ' + holder; button.title += ' · Bearbeitet von ' + holder; button.append(lock);
+          lock.title = fnText('Bearbeitet von {0}', holder); button.title += ' · ' + fnText('Bearbeitet von {0}', holder); button.append(lock);
         }
         button.onclick = () => selectFile(file.path); parent.append(button);
       }
     }
     if (session.snapshot) add(FnEditorState.treeOf(session.files), root, 0);
-    else { const note = document.createElement('p'); note.className = 'empty'; note.textContent = 'Warte auf Projekt …'; root.append(note); }
+    else { const note = document.createElement('p'); note.className = 'empty'; note.textContent = fnText('Warte auf Projekt …'); root.append(note); }
   }
   function diagnostics() { return session.snapshot && !session.pending() ? session.snapshot.diagnostics || [] : []; }
   function clearMarkers() { if (monaco) for (const model of models.values()) monaco.editor.setModelMarkers(model, 'factorynetwork', []); }
@@ -237,7 +237,7 @@
     const body = $('panel-body'); body.replaceChildren();
     function empty(text) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = text; body.append(p); }
     if (panel === 'output') {
-      if (!output.length) empty('Noch keine Rückmeldung des Controllers.');
+      if (!output.length) empty(fnText('Noch keine Rückmeldung des Controllers.'));
       for (const entry of output) {
         const row = document.createElement('div'); row.className = 'log-entry ' + entry.kind;
         const time = document.createElement('span'); time.className = 'log-time'; time.textContent = entry.time;
@@ -245,16 +245,16 @@
       }
       body.scrollTop = body.scrollHeight; return;
     }
-    if (!session.snapshot) return empty('Warte auf die Projektprüfung aus dem Spiel.');
-    if (session.pending()) return empty('Änderungen werden geprüft …');
+    if (!session.snapshot) return empty(fnText('Warte auf die Projektprüfung aus dem Spiel.'));
+    if (session.pending()) return empty(fnText('Änderungen werden geprüft …'));
     const problems = diagnostics();
-    if (!problems.length) return empty('Keine Probleme gefunden. Übernehmen aktiviert diesen Entwurf im Controller.');
+    if (!problems.length) return empty(fnText('Keine Probleme gefunden. Übernehmen aktiviert diesen Entwurf im Controller.'));
     for (const problem of problems) {
       const row = document.createElement('button'); row.className = 'problem';
       const icon = document.createElement('span'); icon.className = 'severity-' + problem.severity; icon.textContent = problem.severity === 'error' ? '×' : '△';
       const text = document.createElement('span');
       const location = document.createElement('span'); location.className = 'problem-location';
-      location.textContent = (problem.file || 'Projekt') + ':' + problem.line + ':' + problem.column + '  ';
+      location.textContent = (problem.file || fnText('Projekt')) + ':' + problem.line + ':' + problem.column + '  ';
       text.append(location, document.createTextNode(problem.message));
       if (problem.hint) { const hint = document.createElement('span'); hint.className = 'problem-hint'; hint.textContent = problem.hint; text.append(hint); }
       row.append(icon, text);
@@ -270,7 +270,7 @@
   function renderStatus() {
     const state = session.snapshot;
     const enabled = session.connected && loaded;
-    $('connection').textContent = session.connected ? 'Controller verbunden' : 'Nicht verbunden';
+    $('connection').textContent = session.connected ? fnText('Controller verbunden') : fnText('Nicht verbunden');
     $('connection').classList.toggle('online', session.connected);
     for (const id of ['save', 'check', 'close', 'new-file']) $(id).disabled = !enabled;
     const activeLocked = !!(state && (state.locks || {})[session.active]);
@@ -279,11 +279,11 @@
     const errors = diagnostics().filter(p => p.severity === 'error').length;
     $('problem-count').textContent = state && !session.pending() ? String(diagnostics().length) : '…';
     $('deploy').disabled = !enabled || session.pending() || errors > 0 || !!(state && state.deployPending);
-    $('deploy').textContent = state && state.deployPending ? 'Wird übernommen …' : 'Übernehmen';
-    $('deploy').title = errors ? errors + ' Fehler verhindern die Übernahme.' : 'Entwurf im Controller übernehmen · Strg+Eingabe';
-    $('draft-state').textContent = session.pending() ? 'Prüfung ausstehend' : latestError || (state && state.saveError) ||
-      (state && state.status) || (!state ? 'Warte auf Projekt' : state.awaitingSave ? 'Warte auf Speicherbestätigung …' :
-        state.dirty ? 'Entwurf geändert' : state.deployed ? 'Entwurf entspricht dem laufenden Programm' : 'Entwurf noch nicht übernommen');
+    $('deploy').textContent = state && state.deployPending ? fnText('Wird übernommen …') : fnText('Übernehmen');
+    $('deploy').title = errors ? fnText('{0} Fehler verhindern die Übernahme.', errors) : fnText('Entwurf im Controller übernehmen · Strg+Eingabe');
+    $('draft-state').textContent = session.pending() ? fnText('Prüfung ausstehend') : latestError || (state && state.saveError) ||
+      (state && state.status) || (!state ? fnText('Warte auf Projekt') : state.awaitingSave ? fnText('Warte auf Speicherbestätigung …') :
+        state.dirty ? fnText('Entwurf geändert') : state.deployed ? fnText('Entwurf entspricht dem laufenden Programm') : fnText('Entwurf noch nicht übernommen'));
     $('draft-state').className = latestError || (state && state.saveError) ? 'error' : '';
     $('file-status').textContent = session.active ? 'Manifold · ' + session.active : 'Manifold';
     updatePosition();
@@ -292,13 +292,13 @@
     const root = $('network-names'); root.replaceChildren();
     if (!session.snapshot) return;
     let count = 0;
-    for (const [key, title] of [['connectors', 'Connectoren'], ['displays', 'Anzeigen'], ['workers', 'Worker']]) {
+    for (const [key, title] of [['connectors', fnText('Connectoren')], ['displays', fnText('Anzeigen')], ['workers', 'Worker']]) {
       const names = session.snapshot[key] || [];
       if (!names.length) continue;
       const heading = document.createElement('div'); heading.className = 'network-group'; heading.textContent = title; root.append(heading);
       for (const name of names) { const row = document.createElement('div'); row.className = 'network-name'; row.textContent = name; root.append(row); count++; }
     }
-    if (!count) { const note = document.createElement('p'); note.className = 'empty'; note.textContent = 'Keine benannten Geräte gemeldet.'; root.append(note); }
+    if (!count) { const note = document.createElement('p'); note.className = 'empty'; note.textContent = fnText('Keine benannten Geräte gemeldet.'); root.append(note); }
   }
   function render() {
     if (loaded) { ensureModels(); renderTabs(); showModel(); renderMarkers(); }
@@ -310,8 +310,8 @@
   $('output-tab').onclick = () => { panel = 'output'; renderPanel(); };
   function openFileDialog(from) {
     renameFrom = from;
-    $('file-dialog-title').textContent = from ? 'Datei umbenennen' : 'Neue Programmdatei';
-    $('file-submit').textContent = from ? 'Umbenennen' : 'Anlegen';
+    $('file-dialog-title').textContent = from ? fnText('Datei umbenennen') : fnText('Neue Programmdatei');
+    $('file-submit').textContent = from ? fnText('Umbenennen') : fnText('Anlegen');
     $('file-name').value = from || ''; $('file-error').textContent = '';
     $('file-dialog').showModal(); $('file-name').focus(); $('file-name').select();
   }
@@ -319,7 +319,7 @@
   $('rename-file').onclick = () => openFileDialog(session.active);
   $('delete-file').onclick = () => {
     deleteTarget = session.active;
-    $('delete-description').textContent = '„' + deleteTarget + '“ aus dem Projekt entfernen?';
+    $('delete-description').textContent = fnText('„{0}“ aus dem Projekt entfernen?', deleteTarget);
     $('delete-dialog').showModal();
   };
   $('cancel-delete').onclick = () => $('delete-dialog').close();
@@ -334,8 +334,8 @@
     event.preventDefault();
     const name = $('file-name').value.trim();
     if (renameFrom === name) { $('file-dialog').close(); return; }
-    if (!FnEditorState.validName(name)) { $('file-error').textContent = 'Ungültiger Dateiname. Beispiel: verarbeitung/ofen.mf'; return; }
-    if (Object.hasOwn(session.files, name)) { $('file-error').textContent = 'Diese Datei existiert bereits.'; return; }
+    if (!FnEditorState.validName(name)) { $('file-error').textContent = fnText('Ungültiger Dateiname. Beispiel: verarbeitung/ofen.mf'); return; }
+    if (Object.hasOwn(session.files, name)) { $('file-error').textContent = fnText('Diese Datei existiert bereits.'); return; }
     const nextFiles = { ...session.files, [name]: renameFrom ? session.files[renameFrom] : '' };
     if (renameFrom) delete nextFiles[renameFrom];
     const limitError = FnEditorState.projectError(nextFiles);
@@ -343,7 +343,7 @@
     if (renameFrom ? session.rename(renameFrom, name) : session.create(name)) {
       changed.delete(renameFrom);
       changed.add(name); $('file-dialog').close(); ensureModels(); publish(); renderTree(); showModel(); editor.focus();
-    } else $('file-error').textContent = 'Die Datei kann gerade nicht geändert werden. Prüfe, ob ein anderer Spieler sie bearbeitet.';
+    } else $('file-error').textContent = fnText('Die Datei kann gerade nicht geändert werden. Prüfe, ob ein anderer Spieler sie bearbeitet.');
   };
   window.addEventListener('keydown', event => {
     if ($('file-dialog').open || $('delete-dialog').open || !(event.ctrlKey || event.metaKey)) return;
@@ -384,8 +384,8 @@
         const range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: word.startColumn, endColumn: word.endColumn };
         const suggestions = keywords.map(word => ({ label: word, kind: monaco.languages.CompletionItemKind.Keyword, insertText: word, range }));
         const state = session.snapshot || {};
-        for (const [key, label] of [['connectors', 'Connector'], ['displays', 'Anzeige'], ['workers', 'Worker']]) {
-          for (const name of state[key] || []) suggestions.push({ label: name, detail: label + ' im verbundenen Netz',
+        for (const [key, label] of [['connectors', 'Connector'], ['displays', fnText('Anzeige')], ['workers', 'Worker']]) {
+          for (const name of state[key] || []) suggestions.push({ label: name, detail: fnText('{0} im verbundenen Netz', label),
             kind: monaco.languages.CompletionItemKind.Variable, insertText: /^[a-zA-Z_][\w]*$/.test(name) && !keywords.includes(name) ? name : '`' + name.replace(/`/g, '') + '`', range });
         }
         return { suggestions };
@@ -415,13 +415,13 @@
     }
     requestReady();
   }, function (error) {
-    latestError = 'Der Codeeditor konnte nicht geladen werden. ' + (error.message || 'Monaco fehlt.');
+    latestError = fnText('Der Codeeditor konnte nicht geladen werden. {0}', error.message || fnText('Monaco fehlt.'));
     $('editor-empty').textContent = latestError; log(latestError, 'error');
   });
   connectionTimer = setTimeout(() => {
     if (session.snapshot) return;
-    $('connection').textContent = 'Nicht verbunden';
-    $('editor-empty').textContent = 'Kein Controller verbunden.\nÖffne den Editor über ein Factory-Network-Terminal im Spiel.';
-    log('Noch keine Projektdaten empfangen. Die Browseransicht allein verbindet sich nicht mit einer Welt.');
+    $('connection').textContent = fnText('Nicht verbunden');
+    $('editor-empty').textContent = fnText('Kein Controller verbunden.\nÖffne den Editor über ein Factory-Network-Terminal im Spiel.');
+    log(fnText('Noch keine Projektdaten empfangen. Die Browseransicht allein verbindet sich nicht mit einer Welt.'));
   }, 5000);
 })();

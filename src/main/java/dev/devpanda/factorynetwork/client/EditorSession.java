@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -53,7 +54,7 @@ final class EditorSession {
         if (closed || !surface.alive() || !connected()) return;
         try {
             if (message.length() > 2 * 1024 * 1024) {
-                throw new IllegalArgumentException("Die Editor-Nachricht ist zu groß.");
+                throw new IllegalArgumentException(Texts.of("msg.factorynetwork.editor_session.editor_message_too_large"));
             }
             JsonObject request = JsonParser.parseString(message).getAsJsonObject();
             String type = request.get("type").getAsString();
@@ -77,7 +78,7 @@ final class EditorSession {
                     if (deployPending) return;
                     var parsed = ClientProjectState.draft().parse(ClientNetworkView.INSTANCE);
                     if (parsed.hasErrors()) {
-                        throw new IllegalArgumentException("Bitte die Compilerfehler vor dem Übernehmen beheben.");
+                        throw new IllegalArgumentException(Texts.of("msg.factorynetwork.editor_session.please_fix_compiler_errors_before_applying"));
                     }
                     ClientProjectState.flush();
                     ClientDeployState.clear();
@@ -86,13 +87,13 @@ final class EditorSession {
                     publish(true);
                 }
                 case "close" -> close(true);
-                default -> throw new IllegalArgumentException("Unbekannte Editor-Aktion.");
+                default -> throw new IllegalArgumentException(Texts.of("msg.factorynetwork.editor_session.unknown_editor_action"));
             }
         } catch (RuntimeException invalid) {
             JsonObject error = new JsonObject();
             error.addProperty("type", "error");
             error.addProperty("revision", revision);
-            error.addProperty("message", invalid.getMessage() == null ? "Ungültige Editor-Nachricht." : invalid.getMessage());
+            error.addProperty("message", invalid.getMessage() == null ? Texts.of("msg.factorynetwork.editor_session.invalid_editor_message") : invalid.getMessage());
             surface.postMessage(JSON.toJson(error));
             publish(true);
         }
@@ -140,9 +141,9 @@ final class EditorSession {
         state.add("displays", JSON.toJsonTree(ClientNetworkState.displays()));
         state.add("workers", JSON.toJsonTree(ClientNetworkState.workers()));
         state.addProperty("status", !ClientProjectState.saveError().isEmpty() ? ClientProjectState.saveError()
-                : ClientProjectState.awaitingSave() ? "Warte auf Speicherbestätigung …"
-                : ClientProjectState.isDirty() ? "Entwurf wird gespeichert …"
-                : ClientProjectState.isDeployed() ? "Dieser Stand läuft im Netzwerk" : "Entwurf gespeichert · noch nicht übernommen");
+                : ClientProjectState.awaitingSave() ? Texts.of("msg.factorynetwork.editor_session.waiting_for_save_confirmation")
+                : ClientProjectState.isDirty() ? Texts.of("msg.factorynetwork.editor_session.saving_draft")
+                : ClientProjectState.isDeployed() ? Texts.of("msg.factorynetwork.editor_session.this_version_running_network") : Texts.of("msg.factorynetwork.editor_session.draft_saved_not_applied_yet"));
         JsonArray diagnostics = new JsonArray();
         if (!draft.equals(checkedProject) || checkedNetwork != ClientNetworkState.revision()) {
             problems = draft.parse(ClientNetworkView.INSTANCE).diagnostics();
@@ -157,8 +158,8 @@ final class EditorSession {
             item.addProperty("line", diagnostic.span().line());
             item.addProperty("column", diagnostic.span().column());
             item.addProperty("severity", diagnostic.isError() ? "error" : "warning");
-            item.addProperty("message", diagnostic.message());
-            item.addProperty("hint", diagnostic.hint());
+            item.addProperty("message", Texts.show(diagnostic.message()));
+            item.addProperty("hint", Texts.show(diagnostic.hint()));
             diagnostics.add(item);
         }
         state.add("diagnostics", diagnostics);

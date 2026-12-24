@@ -54,3 +54,22 @@ test('rejected revision can restore authoritative draft without staying pending 
   assert.equal(s.accept(state(1)), true); assert.equal(s.pending(), false);
   assert.equal(s.files['main.mf'], 'worker source {}');
 });
+
+test('every text of the page has an English one', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const vm = require('node:vm');
+  const folder = path.join(__dirname, '../../src/main/resources/assets/factorynetwork/web/ide');
+  const read = name => fs.readFileSync(path.join(folder, name), 'utf8');
+  const window = { fnLanguage: 'en_us' };
+  vm.runInNewContext(read('i18n.js'), { window });
+  const missing = [];
+  for (const name of ['app.js', 'editor-state.js']) {
+    for (const [, text] of read(name).matchAll(/fnText\('((?:[^'\\]|\\.)*)'/g)) {
+      const german = text.replace(/\\n/g, '\n');
+      if (window.fnText(german) === german) missing.push(german);
+    }
+  }
+  assert.deepEqual(missing, []);
+  assert.equal(window.fnText('Zeile {0}, Spalte {1}', 3, 4), 'Line 3, column 4');
+});

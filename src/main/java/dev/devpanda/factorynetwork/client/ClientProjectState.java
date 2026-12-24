@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.lang.Project;
 import dev.devpanda.factorynetwork.network.packet.ProjectStatePacket;
 import dev.devpanda.factorynetwork.network.packet.SaveDraftPacket;
@@ -133,7 +134,7 @@ public final class ClientProjectState {
         locks = java.util.Map.copyOf(packet.state().locks());
         deployed = packet.state().project();
         if (!packet.accepted()) {
-            saveError = packet.message();
+            saveError = Texts.show(packet.message());
             return; // Keep rejected text available for copying or retrying.
         }
         boolean newerTyping = !draft.files().equals(sent.files());

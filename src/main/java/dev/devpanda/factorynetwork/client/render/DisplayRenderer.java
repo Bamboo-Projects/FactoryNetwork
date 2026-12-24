@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.render;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.devpanda.factorynetwork.block.DisplayWall;
 import dev.devpanda.factorynetwork.block.entity.DisplayBlockEntity;
@@ -95,7 +96,7 @@ public class DisplayRenderer implements BlockEntityRenderer<DisplayBlockEntity> 
 
         Matrix4f matrix = poses.last().pose();
         for (int i = 0; i < shown; i++) {
-            String line = lines.get(i);
+            String line = Texts.show(lines.get(i));
             int width = font.width(line);
             font.drawInBatch(line, -width / 2.0F, top + i * LINE_HEIGHT, 0xFFFFFF, false,
                     matrix, buffers, Font.DisplayMode.NORMAL, 0, light);

@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.block.entity;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.platform.Nbt;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
 import dev.devpanda.factorynetwork.network.ControllerRegistry;
@@ -145,11 +146,11 @@ public class DisplayBlockEntity extends BlockEntity {
         }
         String name = wallName(wall);
         if (name.isBlank()) {
-            return Rendered.of(List.of("§7ohne Namen"));
+            return Rendered.of(List.of(Msg.of("msg.factorynetwork.display_block_entity.unnamed")));
         }
         var owner = ControllerRegistry.owning(level, worldPosition);
         if (owner.isEmpty()) {
-            return Rendered.of(List.of("§8an keinem Netz"));
+            return Rendered.of(List.of(Msg.of("msg.factorynetwork.display_block_entity.not_any_network")));
         }
         var controller = owner.get();
         Decl.Display declaration = controller.program().declarations().stream()
@@ -159,7 +160,7 @@ public class DisplayBlockEntity extends BlockEntity {
                 .findFirst()
                 .orElse(null);
         if (declaration == null) {
-            return Rendered.of(List.of("§ckein display " + name));
+            return Rendered.of(List.of(Msg.of("msg.factorynetwork.display_block_entity.no_display", name)));
         }
 
         DisplayValues values = new DisplayValues(controller.graph(), controller.storage(),

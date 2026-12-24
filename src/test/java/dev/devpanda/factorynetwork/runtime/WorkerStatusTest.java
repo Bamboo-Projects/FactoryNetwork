@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.German;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
 import dev.devpanda.factorynetwork.lang.parse.Parser;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,7 @@ class WorkerStatusTest {
         state.detail = "old target failure";
         new WorkerRuntime().runWorker(null, worker("from storage\nto machine\nwhen false"), state, null, null);
         assertEquals(WorkerRuntime.Status.WAITING_CONDITION, state.status);
-        assertEquals("", state.detail);
+        assertEquals("", German.of(state.detail));
         assertTrue(state.hasRun);
         assertEquals(0, state.moved);
     }
@@ -28,7 +29,7 @@ class WorkerStatusTest {
         state.detail = "Unbekannter Connector";
         new WorkerRuntime().runWorker(null, worker("from storage\nto storage"), state, null, null);
         assertEquals(WorkerRuntime.Status.IDLE, state.status);
-        assertEquals("Quelle und Ziel sind beide der Speicher", state.detail);
+        assertEquals("Quelle und Ziel sind beide der Speicher", German.of(state.detail));
     }
 
     @Test void evaluationErrorsAreNotRelabeledAsAnUnmetCondition() {
@@ -37,7 +38,7 @@ class WorkerStatusTest {
         state.detail = "division by zero";
         state.conditionRejected();
         assertEquals(WorkerRuntime.Status.HALTED, state.status);
-        assertEquals("division by zero", state.detail);
+        assertEquals("division by zero", German.of(state.detail));
     }
 
     @Test void successfulNextAttemptClearsTargetWaitAndUpdatesMovedCount() {
@@ -47,7 +48,7 @@ class WorkerStatusTest {
         state.beginAttempt();
         state.recordTransfer(8, "items");
         assertEquals(WorkerRuntime.Status.RUNNING, state.status);
-        assertEquals("8 items", state.detail);
+        assertEquals("8 items", German.of(state.detail));
         assertEquals(8, state.moved);
     }
 
@@ -60,7 +61,7 @@ class WorkerStatusTest {
             state.detail = "measured";
             state.recordTransfer(0, "items");
             assertEquals(reason, state.status);
-            assertEquals("measured", state.detail);
+            assertEquals("measured", German.of(state.detail));
         }
     }
 
@@ -71,6 +72,6 @@ class WorkerStatusTest {
         state.faultLatched = true;
         new WorkerRuntime().runWorker(null, worker("from storage\nto storage"), state, null, null);
         assertEquals(WorkerRuntime.Status.HALTED, state.status);
-        assertEquals("3 blieben im Ziel", state.detail);
+        assertEquals("3 blieben im Ziel", German.of(state.detail));
     }
 }

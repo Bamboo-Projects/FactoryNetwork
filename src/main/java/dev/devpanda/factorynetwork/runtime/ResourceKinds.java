@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.FactoryNetwork;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
 import dev.devpanda.factorynetwork.network.ResourceStore;
@@ -55,7 +56,7 @@ public final class ResourceKinds {
 
     /** Item kinds. A {@code tag:} resolves to this. */
     public static final ResourceKind ITEM = new Builtin(
-            "item", "Arten", Item.class, "item", "sel") {
+            "item", Msg.of("msg.factorynetwork.resource_kinds.kinds"), Item.class, "item", "sel") {
 
         @Override
         public String idOf(Object key) {
@@ -66,9 +67,8 @@ public final class ResourceKinds {
         public Object fromId(String id) {
             ResourceLocation key = ResourceLocation.tryParse(id);
             if (key == null || !BuiltInRegistries.ITEM.containsKey(key)) {
-                throw new ScriptError("Den Gegenstand " + id + " gibt es nicht mehr.",
-                        "Der Ablauf hielt ihn in einer Variablen fest. Wurde eine Mod "
-                                + "aus dem Pack genommen?");
+                throw new ScriptError(Msg.of("msg.factorynetwork.resource_kinds.item_no_longer_exists", id),
+                        Msg.of("msg.factorynetwork.resource_kinds.flow_was_holding_variable_was_mod"));
             }
             return BuiltInRegistries.ITEM.get(key);
         }
@@ -91,7 +91,7 @@ public final class ResourceKinds {
 
     /** Fluid types, measured in millibuckets. */
     public static final ResourceKind FLUID = new Builtin(
-            "fluid", "Flüssigkeiten", Fluid.class, "fluid", "fluidsel") {
+            "fluid", Msg.of("msg.factorynetwork.device_profile.fluids"), Fluid.class, "fluid", "fluidsel") {
 
         @Override
         public String idOf(Object key) {
@@ -102,9 +102,8 @@ public final class ResourceKinds {
         public Object fromId(String id) {
             ResourceLocation key = ResourceLocation.tryParse(id);
             if (key == null || !BuiltInRegistries.FLUID.containsKey(key)) {
-                throw new ScriptError("Die Flüssigkeit " + id + " gibt es nicht mehr.",
-                        "Der Ablauf hielt sie in einer Variablen fest. Wurde eine Mod "
-                                + "aus dem Pack genommen?");
+                throw new ScriptError(Msg.of("msg.factorynetwork.resource_kinds.fluid_no_longer_exists", id),
+                        Msg.of("msg.factorynetwork.resource_kinds.flow_was_holding_variable_was_mod_2"));
             }
             return BuiltInRegistries.FLUID.get(key);
         }
@@ -134,7 +133,7 @@ public final class ResourceKinds {
      * both are the truth about such a pack, not a workaround.
      */
     public static final ResourceKind CHEMICAL = new Builtin(
-            "chemical", "Chemikalien", String.class, "chem", "chemsel") {
+            "chemical", Msg.of("msg.factorynetwork.resource_kinds.chemicals"), String.class, "chem", "chemsel") {
 
         @Override
         public String idOf(Object key) {
@@ -186,9 +185,10 @@ public final class ResourceKinds {
                 return missing;
             }
             return new Problem(written == null
-                    ? "Die Auswahl trifft keine Chemikalie."
-                    : "Die Auswahl " + written + " trifft keine Chemikalie.",
-                    "Gibt es sie in diesem Pack? Ohne Namensraum ist mekanism gemeint.");
+                    ? Msg.of("msg.factorynetwork.resource_kinds.selection_matches_no_chemical")
+                    : Msg.of("msg.factorynetwork.resource_kinds.selection_matches_no_chemical_2",
+                            written),
+                    Msg.of("msg.factorynetwork.resource_kinds.does_exist_this_pack_without_namespace"));
         }
 
         @Override

@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime.flow;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.ast.Block;
 import dev.devpanda.factorynetwork.runtime.Value;
 
@@ -117,7 +118,7 @@ public final class Flow {
     public void sleepUntil(long gameTime) {
         status = Status.SLEEPING;
         wakeAt = gameTime;
-        detail = "schläft";
+        detail = Msg.of("msg.factorynetwork.flow.sleeping");
     }
 
     public void awaitEvent(String event, long deadline, String resultName) {
@@ -125,13 +126,13 @@ public final class Flow {
         awaitedEvent = event;
         awaitDeadline = deadline;
         awaitResultName = resultName;
-        detail = "wartet auf " + event;
+        detail = Msg.of("msg.factorynetwork.flow.waiting_for", event);
     }
 
     public void finish(Value value) {
         status = Status.DONE;
         result = value;
-        detail = "fertig";
+        detail = Msg.of("msg.factorynetwork.flow.done");
     }
 
     public void fail(String reason) {
@@ -154,7 +155,7 @@ public final class Flow {
 
     public void markStale() {
         status = Status.STALE;
-        detail = "Programm geändert, während dieser Ablauf wartete";
+        detail = Msg.of("msg.factorynetwork.flow.program_changed_while_this_flow_was");
     }
 
     /**
@@ -168,10 +169,10 @@ public final class Flow {
         this.structureHash = structureHash;
         if (awaitedEvent != null) {
             status = Status.AWAITING;
-            detail = "wartet auf " + awaitedEvent;
+            detail = Msg.of("msg.factorynetwork.flow.waiting_for", awaitedEvent);
         } else if (wakeAt >= 0) {
             status = Status.SLEEPING;
-            detail = "schläft";
+            detail = Msg.of("msg.factorynetwork.flow.sleeping");
         } else {
             status = Status.RUNNING;
             detail = "";

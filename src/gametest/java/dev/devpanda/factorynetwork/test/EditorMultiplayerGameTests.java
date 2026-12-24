@@ -71,7 +71,7 @@ public final class EditorMultiplayerGameTests {
                 helper.assertValueEqual(session.controller().draft(), merged,
                         "rejected application must not replace the merged draft");
                 helper.assertTrue(session.controller().diagnostics().stream()
-                                .anyMatch(d -> d.message().contains("Anna")),
+                                .anyMatch(d -> German.of(d.message()).contains("Anna")),
                         "the lock rejection must identify Anna");
 
                 close(session.first());

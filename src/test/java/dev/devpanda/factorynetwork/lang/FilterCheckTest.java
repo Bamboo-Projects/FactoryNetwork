@@ -26,7 +26,7 @@ class FilterCheckTest {
     private static void hasError(List<Diagnostic> problems, String fragment) {
         assertTrue(problems.stream()
                         .anyMatch(problem -> problem.severity() == Diagnostic.Severity.ERROR
-                                && problem.message().contains(fragment)),
+                                && German.of(problem.message()).contains(fragment)),
                 () -> "Erwartet wurde ein Fehler mit „" + fragment + "“, gemeldet wurde "
                         + problems);
     }
@@ -94,10 +94,10 @@ class FilterCheckTest {
                 filter gase {
                     chemical:mekanism/hydrogen
                 }"""), "Mekanism");
-        assertTrue(check("""
+        assertTrue(German.of(check("""
                 filter gase {
                     chemical:mekanism/hydrogen
-                }""").get(0).hint().contains("nicht installiert"),
+                }""").get(0).hint()).contains("nicht installiert"),
                 "der Hinweis muss auf die Modliste zeigen");
     }
 

@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.analyser.AnalyserData;
 import dev.devpanda.factorynetwork.network.packet.AnalyserDataPacket;
 

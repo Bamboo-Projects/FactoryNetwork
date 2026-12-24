@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.platform.Names;
 import dev.devpanda.factorynetwork.lang.WorkerKind;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
@@ -363,7 +364,7 @@ public final class WorkerRuntime {
         Decl.Worker.Entry to = worker.entry(Decl.Worker.Entry.Kind.TO);
         if (from == null || to == null) {
             state.status = Status.HALTED;
-            state.detail = "from oder to fehlt";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.from_or_missing");
             return;
         }
 
@@ -407,7 +408,7 @@ public final class WorkerRuntime {
 
         if (fromStorage && toStorage) {
             state.status = Status.IDLE;
-            state.detail = "Quelle und Ziel sind beide der Speicher";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.source_target_both_storage");
             return;
         }
 
@@ -418,8 +419,8 @@ public final class WorkerRuntime {
         if (maintain > 0) {
             if (filter.isEmpty()) {
                 state.status = Status.HALTED;
-                state.detail = "maintain braucht ein filter";
-                note(worker, "maintain ohne filter — welche Art soll vorgehalten werden?");
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.maintain_needs_filter");
+                note(worker, Msg.of("msg.factorynetwork.worker_runtime.maintain_without_filter_which_kind_should"));
                 return;
             }
             Map<Item, Long> present = presentPerType(to.value(), graph, storage, filter, state);
@@ -428,7 +429,8 @@ public final class WorkerRuntime {
                     .toList();
             if (missing.isEmpty()) {
                 state.status = Status.IDLE;
-                state.detail = "Vorrat steht (" + maintain + " je Art)";
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.stock_complete_per_kind",
+                        maintain);
                 return;
             }
             long largestGap = missing.stream()
@@ -506,13 +508,13 @@ public final class WorkerRuntime {
                                 filter, batch, state);
                 if (spilled > 0) {
                     state.moved += spilled;
-                    state.detail = spilled + " ins Ausweichziel";
+                    state.detail = Msg.of("msg.factorynetwork.worker_runtime.overflow_target", spilled);
                     return;
                 }
             }
         }
 
-        state.recordTransfer(moved, "Gegenstände bewegt");
+        state.recordTransfer(moved, Msg.of("msg.factorynetwork.worker_runtime.items_moved"));
     }
 
     // ---- The three paths --------------------------------------------------
@@ -541,7 +543,7 @@ public final class WorkerRuntime {
                 // The next type may still find room: a cell that already
                 // holds it needs no new type slot.
                 state.status = Status.WAITING_TARGET;
-                state.detail = "Der Netzspeicher ist voll";
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.network_storage_full");
                 continue;
             }
             ItemStack taken = handler.extractItem(slot, (int) Math.min(wanted, fits), false);
@@ -561,7 +563,7 @@ public final class WorkerRuntime {
                     dropped.add(zurueck);
                 }
                 state.status = Status.WAITING_TARGET;
-                state.detail = "Der Netzspeicher ist voll";
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.network_storage_full");
             }
             moved += taken.getCount() - rest;
         }
@@ -602,7 +604,7 @@ public final class WorkerRuntime {
         int accepted = wanted - rest.getCount();
         if (accepted <= 0) {
             state.status = Status.WAITING_TARGET;
-            state.detail = "Ziel nimmt die angebotenen Gegenstände nicht an";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.target_does_not_accept_offered_items");
             return 0;
         }
         // What storage actually yields, not what it shows. A storage bus
@@ -620,9 +622,9 @@ public final class WorkerRuntime {
             // riddle nobody can solve.
             state.status = Status.HALTED;
             state.detail = stuck > 0
-                    ? "Der Speicher gibt nicht her, was er zeigt — "
-                            + stuck + " blieben im Ziel"
-                    : "Der Speicher gibt nicht her, was er zeigt";
+                    ? Msg.of("msg.factorynetwork.worker_runtime.storage_does_not_give_out_what",
+                            stuck)
+                    : Msg.of("msg.factorynetwork.worker_runtime.storage_does_not_give_out_what_2");
             state.faultLatched = stuck > 0;
         }
         return taken;
@@ -672,15 +674,15 @@ public final class WorkerRuntime {
         Handoffs.Handoff done = Handoffs.items(in, out, filter, batch);
         if (done.targetFull()) {
             state.status = Status.WAITING_TARGET;
-            state.detail = "Ziel nimmt die angebotenen Gegenstände nicht an";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.target_does_not_accept_offered_items");
         }
         if (done.stranded() > 0) {
             // The source gave up less than promised, and the target will not
             // take it back. Silently, an amount nobody can explain would
             // remain in the device.
             state.status = Status.HALTED;
-            state.detail = "Die Quelle gibt weniger her als sie zeigt — "
-                    + done.stranded() + " blieben im Ziel";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.source_gives_out_less_than_shows",
+                    done.stranded());
             state.faultLatched = true;
         }
         if (done.moved() == 0 && state.status == Status.IDLE && batch > 0) {
@@ -703,14 +705,14 @@ public final class WorkerRuntime {
         return resolve(target, graph, state,
                 connector -> NotifyingHandlers.items(
                         connector.machineInventory(), noticeFor(connector)),
-                "An diesem Connector hängt keine Maschine mit Inventar", this::fillLevelOf);
+                Msg.of("msg.factorynetwork.worker_runtime.no_machine_with_inventory_attached_this"), this::fillLevelOf);
     }
 
     private IFluidHandler tankOf(Expr target, FactoryGraph graph, WorkerState state) {
         return resolve(target, graph, state,
                 connector -> NotifyingHandlers.fluids(
                         connector.machineTank(), noticeFor(connector)),
-                "An diesem Connector hängt nichts, das Flüssigkeit hält", this::tankLevelOf);
+                Msg.of("msg.factorynetwork.worker_runtime.nothing_that_holds_fluid_attached_this"), this::tankLevelOf);
     }
 
     /** Notifies as soon as a worker has written into a device. */
@@ -740,7 +742,7 @@ public final class WorkerRuntime {
             String missingDetail, java.util.function.ToLongFunction<String> fillLevel) {
         if (!(target instanceof Expr.Name name)) {
             state.status = Status.HALTED;
-            state.detail = "Als Ziel taugt nur ein Name";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.only_name_works_as_target");
             return null;
         }
         DeviceGroup group = groups.get(name.value());
@@ -753,7 +755,8 @@ public final class WorkerRuntime {
             }
             if (group.isEmpty()) {
                 state.status = Status.WAITING_TARGET;
-                state.detail = "Die Gruppe " + name.value() + " hat kein Mitglied im Netz";
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.group_has_no_member_network",
+                        name.value());
                 return null;
             }
             for (String member : group.order(fillLevel::applyAsLong, random)) {
@@ -763,7 +766,8 @@ public final class WorkerRuntime {
                 }
             }
             state.status = Status.WAITING_TARGET;
-            state.detail = "Kein Mitglied von " + name.value() + " ist erreichbar";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.no_member_can_reached",
+                    name.value());
             return null;
         }
         return resolveDevice(name.value(), graph, state, extract, missingDetail);
@@ -830,7 +834,7 @@ public final class WorkerRuntime {
 
     private IItemHandler handlerFor(String deviceName, FactoryGraph graph, WorkerState state) {
         return resolveDevice(deviceName, graph, state, dev.devpanda.factorynetwork.block.entity.ConnectorPart::machineInventory,
-                "An diesem Connector hängt keine Maschine mit Inventar");
+                Msg.of("msg.factorynetwork.worker_runtime.no_machine_with_inventory_attached_this"));
     }
 
     private <T> T resolveDevice(String deviceName, FactoryGraph graph, WorkerState state,
@@ -845,14 +849,15 @@ public final class WorkerRuntime {
             // Distinguish between "does not exist" and "exists twice":
             // otherwise the player looks in the wrong place.
             if (graph.isAmbiguous(name.value())) {
-                state.detail = "Der Name " + name.value() + " ist "
-                        + graph.positionsOf(name.value()).size()
-                        + "-mal vergeben und damit unbrauchbar";
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.name_used_times_therefore_unusable",
+                        name.value(),
+                        graph.positionsOf(name.value()).size());
             } else {
                 state.detail = graph.closestName(name.value())
-                        .map(suggestion -> "Unbekannter Connector " + name.value()
-                                + " — meintest du " + suggestion + "?")
-                        .orElse("Unbekannter Connector " + name.value());
+                        .map(suggestion -> Msg.of("msg.factorynetwork.worker_runtime.unknown_connector_did_you_mean",
+                                name.value(), suggestion))
+                        .orElse(Msg.of("msg.factorynetwork.worker_runtime.unknown_connector",
+                                name.value()));
             }
             return null;
         }
@@ -860,7 +865,7 @@ public final class WorkerRuntime {
         dev.devpanda.factorynetwork.block.entity.ConnectorPart connector = connectorAt(position.get());
         if (connector == null) {
             state.status = Status.WAITING_TARGET;
-            state.detail = "Connector gerade nicht erreichbar";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.connector_cannot_reached_right_now");
             return null;
         }
         T found = extract.apply(connector);
@@ -950,22 +955,20 @@ public final class WorkerRuntime {
                                     Decl.Worker.Entry to) {
         if (crafting == null) {
             state.status = Status.HALTED;
-            state.detail = "an diesem Netz hängt keine Fertigung";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.this_network_has_no_crafting");
             return;
         }
         if (!isStorage(to.value())) {
             state.status = Status.HALTED;
-            state.detail = "from crafting liefert nur to storage";
-            note(worker, "from crafting braucht to storage — gefertigt wird ins Lager, "
-                    + "und von dort holt es ein zweiter Worker ab.");
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.from_crafting_only_delivers_storage");
+            note(worker, Msg.of("msg.factorynetwork.worker_runtime.from_crafting_needs_storage_crafting_goes"));
             return;
         }
         int maintain = maintainOf(worker);
         if (maintain <= 0) {
             state.status = Status.HALTED;
-            state.detail = "from crafting braucht ein maintain";
-            note(worker, "from crafting ohne maintain — wie viel soll vorgehalten werden? "
-                    + "Ohne eine Zahl hieße die Anweisung „bestelle endlos\".");
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.from_crafting_needs_maintain");
+            note(worker, Msg.of("msg.factorynetwork.worker_runtime.from_crafting_without_maintain_how_much"));
             return;
         }
         List<Item> filter = filterItems(worker, state);
@@ -974,8 +977,8 @@ public final class WorkerRuntime {
         }
         if (filter.isEmpty()) {
             state.status = Status.HALTED;
-            state.detail = "from crafting braucht ein filter";
-            note(worker, "from crafting ohne filter — was soll bestellt werden?");
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.from_crafting_needs_filter");
+            note(worker, Msg.of("msg.factorynetwork.worker_runtime.from_crafting_without_filter_what_should"));
             return;
         }
         long cap = worker.entry(Decl.Worker.Entry.Kind.RATE) != null
@@ -999,18 +1002,21 @@ public final class WorkerRuntime {
         }
         if (!ordered.isEmpty()) {
             state.status = Status.RUNNING;
-            state.detail = "bestellt: " + String.join(", ", ordered);
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.ordered",
+                    String.join(", ", ordered));
             return;
         }
         if (!unknown.isEmpty()) {
             state.status = Status.HALTED;
-            state.detail = "kein Rezept: " + String.join(", ", unknown);
-            note(worker, "kein Rezept für " + String.join(", ", unknown)
-                    + " — das Netz kann nur bestellen, was eine Werkbank baut.");
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.no_recipe",
+                    String.join(", ", unknown));
+            note(worker, Msg.of("msg.factorynetwork.worker_runtime.no_recipe_for_network_can_only",
+                    String.join(", ", unknown)));
             return;
         }
         state.status = Status.IDLE;
-        state.detail = "Vorrat steht (" + maintain + " je Art)";
+        state.detail = Msg.of("msg.factorynetwork.worker_runtime.stock_complete_per_kind",
+                maintain);
     }
 
     private static int batchOf(Decl.Worker worker) {
@@ -1047,7 +1053,7 @@ public final class WorkerRuntime {
         }
         List<Item> resolved = ItemSelection.resolve(filter.value());
         if (resolved.isEmpty()) {
-            note(worker, "die Auswahl trifft zurzeit nichts");
+            note(worker, Msg.of("msg.factorynetwork.worker_runtime.selection_currently_matches_nothing"));
         }
         return resolved;
     }
@@ -1064,9 +1070,10 @@ public final class WorkerRuntime {
         Decl.FilterTemplate template = templates.get(name.value());
         if (template == null) {
             state.status = Status.HALTED;
-            state.detail = "Die Vorlage " + name.value() + " gibt es nicht";
-            note(worker, "filter " + name.value() + " — eine Vorlage dieses Namens steht "
-                    + "in keiner Datei des Projekts.");
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.template_does_not_exist",
+                    name.value());
+            note(worker, Msg.of("msg.factorynetwork.worker_runtime.filter_no_file_project_contains_template",
+                    name.value()));
             return List.of();
         }
         try {
@@ -1108,16 +1115,15 @@ public final class WorkerRuntime {
                                  Decl.Worker.Entry from, Decl.Worker.Entry to) {
         if (power == null) {
             state.status = Status.HALTED;
-            state.detail = "Kein Stromvorrat";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.no_power_supply");
             return;
         }
         boolean fromNetwork = isNetwork(from.value());
         boolean toNetwork = isNetwork(to.value());
         if (fromNetwork == toNetwork) {
             state.status = Status.HALTED;
-            state.detail = "Bei Strom ist eine Seite network";
-            note(worker, "Strom fließt aus dem Netz in eine Maschine oder aus einer "
-                    + "Maschine ins Netz — from network to … oder from … to network.");
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.with_power_one_side_network");
+            note(worker, Msg.of("msg.factorynetwork.worker_runtime.power_flows_from_network_into_machine"));
             return;
         }
         int batch = batchOf(worker);
@@ -1138,7 +1144,7 @@ public final class WorkerRuntime {
         int room = machine.receiveEnergy(batch, true);
         if (room <= 0) {
             state.status = Status.WAITING_TARGET;
-            state.detail = "Die Maschine nimmt keine Energie an";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.machine_accepts_no_energy");
             return 0;
         }
         int taken = power.take(room);
@@ -1168,13 +1174,13 @@ public final class WorkerRuntime {
         int room = Math.min(batch, power.room());
         if (room <= 0) {
             state.status = Status.WAITING_TARGET;
-            state.detail = "Der Vorrat ist voll";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.supply_full");
             return 0;
         }
         int taken = machine.extractEnergy(room, false);
         if (taken <= 0) {
             state.status = Status.WAITING_SOURCE;
-            state.detail = "Die Quelle gibt keine Energie ab";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.source_gives_out_no_energy");
             return 0;
         }
         power.fill(taken);
@@ -1189,7 +1195,7 @@ public final class WorkerRuntime {
     /** The energy storage behind a target. */
     private IEnergyStorage energyOf(Expr target, FactoryGraph graph, WorkerState state) {
         return resolve(target, graph, state, dev.devpanda.factorynetwork.block.entity.ConnectorPart::machineEnergy,
-                "An diesem Connector hängt nichts, das Strom annimmt", this::energyLevelOf);
+                Msg.of("msg.factorynetwork.worker_runtime.nothing_that_accepts_power_attached_this"), this::energyLevelOf);
     }
 
     /**
@@ -1231,7 +1237,7 @@ public final class WorkerRuntime {
         boolean toStorage = isStorage(to.value());
         if (fromStorage && toStorage) {
             state.status = Status.IDLE;
-            state.detail = "Quelle und Ziel sind beide der Speicher";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.source_target_both_storage");
             return;
         }
         if (filter.isEmpty()) {
@@ -1239,7 +1245,7 @@ public final class WorkerRuntime {
             // meant: a tank usually holds exactly one, and draining the
             // wrong one is costlier with fluids than with items.
             state.status = Status.HALTED;
-            state.detail = "Ein Flüssigkeits-Worker braucht ein filter";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.fluid_worker_needs_filter");
             return;
         }
 
@@ -1251,7 +1257,8 @@ public final class WorkerRuntime {
                     .toList();
             if (missing.isEmpty()) {
                 state.status = Status.IDLE;
-                state.detail = "Vorrat steht (" + maintain + " mB je Sorte)";
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.stock_complete_mb_per_kind",
+                        maintain);
                 return;
             }
             long largestGap = missing.stream()
@@ -1279,13 +1286,13 @@ public final class WorkerRuntime {
                         : tankToTank(from.value(), overflow.value(), graph, filter, batch, state);
                 if (spilled > 0) {
                     state.moved += spilled;
-                    state.detail = spilled + " mB ins Ausweichziel";
+                    state.detail = Msg.of("msg.factorynetwork.worker_runtime.mb_overflow_target", spilled);
                     return;
                 }
             }
         }
 
-        state.recordTransfer(moved, "mB bewegt");
+        state.recordTransfer(moved, Msg.of("msg.factorynetwork.worker_runtime.mb_moved"));
     }
 
     private long tankToStorage(Expr source, FactoryGraph graph, NetworkFluids fluids,
@@ -1309,7 +1316,7 @@ public final class WorkerRuntime {
             long fits = fluids.room(inside.getFluid(), asked);
             if (fits <= 0) {
                 state.status = Status.WAITING_TARGET;
-                state.detail = "Der Netzspeicher ist voll";
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.network_storage_full");
                 continue;
             }
             FluidStack wanted = new FluidStack(inside.getFluid(), (int) fits);
@@ -1349,7 +1356,7 @@ public final class WorkerRuntime {
                 // number that says something else.
                 if (moved == 0) {
                     state.status = Status.WAITING_TARGET;
-                    state.detail = "Das Ziel nimmt nichts mehr";
+                    state.detail = Msg.of("msg.factorynetwork.worker_runtime.target_takes_no_more");
                 }
                 continue;
             }
@@ -1382,14 +1389,14 @@ public final class WorkerRuntime {
             if (done.targetFull()) {
                 if (moved == 0) {
                     state.status = Status.WAITING_TARGET;
-                    state.detail = "Das Ziel nimmt nichts mehr";
+                    state.detail = Msg.of("msg.factorynetwork.worker_runtime.target_takes_no_more");
                 }
                 break;
             }
             if (done.stranded() > 0) {
                 state.status = Status.HALTED;
-                state.detail = "Die Quelle gibt weniger her als sie zeigt — "
-                        + done.stranded() + " mB blieben im Ziel";
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.source_gives_out_less_than_shows_2",
+                        done.stranded());
                 state.faultLatched = true;
             }
             moved += done.moved();
@@ -1435,7 +1442,7 @@ public final class WorkerRuntime {
         }
         List<Fluid> resolved = FluidSelection.resolve(filter.value());
         if (resolved.isEmpty()) {
-            note(worker, "die Auswahl trifft zurzeit keine Flüssigkeit");
+            note(worker, Msg.of("msg.factorynetwork.worker_runtime.selection_currently_matches_no_fluid"));
         }
         return resolved;
     }
@@ -1495,7 +1502,8 @@ public final class WorkerRuntime {
         var machine = kind.machine();
         if (machine == dev.devpanda.factorynetwork.network.MachineAccess.NONE) {
             state.status = Status.HALTED;
-            state.detail = kind.prefix() + " lässt sich an keiner Maschine bewegen";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.cannot_moved_at_any_machine",
+                    kind.prefix());
             return;
         }
         Decl.Worker.Entry filterEntry = worker.entry(Decl.Worker.Entry.Kind.FILTER);
@@ -1505,7 +1513,8 @@ public final class WorkerRuntime {
             // matches nothing today is not a request to move whatever is there.
             state.status = Status.HALTED;
             state.detail = kind.noMatch(null).message();
-            note(worker, "die Auswahl trifft zurzeit nichts aus " + kind.plural());
+            note(worker, Msg.of("msg.factorynetwork.worker_runtime.selection_currently_matches_nothing_among",
+                    kind.plural()));
             return;
         }
         boolean fromStorage = isStorage(from.value());
@@ -1513,8 +1522,9 @@ public final class WorkerRuntime {
         if (fromStorage == toStorage) {
             state.status = Status.HALTED;
             state.detail = fromStorage
-                    ? "Quelle und Ziel sind beide der Speicher"
-                    : kind.plural() + " gehen zwischen Gerät und Speicher";
+                    ? Msg.of("msg.factorynetwork.worker_runtime.source_target_both_storage")
+                    : Msg.of("msg.factorynetwork.worker_runtime.go_between_device_storage",
+                            kind.plural());
             return;
         }
         var connector = connectorOf(fromStorage ? to.value() : from.value(), state, kind);
@@ -1539,7 +1549,8 @@ public final class WorkerRuntime {
             }
             if (lacking <= 0) {
                 state.status = Status.IDLE;
-                state.detail = "Vorrat steht (" + amountText(maintain, kind) + " je Sorte)";
+                state.detail = Msg.of("msg.factorynetwork.worker_runtime.stock_complete_per_kind_2",
+                        amountText(maintain, kind));
                 return;
             }
             limit = Math.min(limit, lacking);
@@ -1567,11 +1578,12 @@ public final class WorkerRuntime {
             Expr target, WorkerState state, ResourceKind kind) {
         if (!(target instanceof Expr.Name name) || lastGraph == null) {
             state.status = Status.HALTED;
-            state.detail = "Ein Worker für " + kind.plural() + " braucht ein Gerät";
+            state.detail = Msg.of("msg.factorynetwork.worker_runtime.worker_for_needs_device",
+                    kind.plural());
             return null;
         }
         return resolveDevice(name.value(), lastGraph, state,
-                connector -> connector, "An diesem Connector hängt keine Maschine");
+                connector -> connector, Msg.of("msg.factorynetwork.worker_runtime.no_machine_attached_this_connector"));
     }
 
     private boolean isFluidWorker(Decl.Worker worker) {
@@ -1687,8 +1699,8 @@ public final class WorkerRuntime {
                 };
             }
         }
-        note(worker, "diese Bedingung kann die Laufzeit noch nicht auswerten");
-        state.detail = "Bedingung noch nicht auswertbar";
+        note(worker, Msg.of("msg.factorynetwork.worker_runtime.runtime_cannot_evaluate_this_condition_yet"));
+        state.detail = Msg.of("msg.factorynetwork.worker_runtime.condition_cannot_evaluated_yet");
         return true;
     }
 

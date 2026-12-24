@@ -187,8 +187,8 @@ public final class Lexer {
                 add(TokenType.DURATION, source.substring(start, pos), start, pos);
             } else {
                 add(TokenType.INVALID, source.substring(start, pos), start, pos);
-                error(start, pos, "Unbekannte Einheit " + quote(unit) + ".",
-                        "Erlaubt sind t für Ticks, s, min und h.");
+                error(start, pos, Msg.of("msg.factorynetwork.lexer.unknown_unit", quote(unit)),
+                        Msg.of("msg.factorynetwork.lexer.allowed_t_for_ticks_s_min"));
             }
             return;
         }
@@ -204,8 +204,8 @@ public final class Lexer {
         }
         if (atEnd() || peek() == '\n') {
             add(TokenType.INVALID, text.toString(), start, pos);
-            error(start, pos, "Der Text hört nicht auf.",
-                    "Es fehlt ein abschließendes Anführungszeichen.");
+            error(start, pos, Msg.of("msg.factorynetwork.lexer.text_does_not_end"),
+                    Msg.of("msg.factorynetwork.lexer.closing_quotation_mark_missing"));
             return;
         }
         advance();
@@ -221,8 +221,8 @@ public final class Lexer {
         }
         if (atEnd() || peek() == '\n') {
             add(TokenType.INVALID, text.toString(), start, pos);
-            error(start, pos, "Der Name in Rückstrichen hört nicht auf.",
-                    "Es fehlt ein abschließender Rückstrich.");
+            error(start, pos, Msg.of("msg.factorynetwork.lexer.name_backticks_does_not_end"),
+                    Msg.of("msg.factorynetwork.lexer.closing_backtick_missing"));
             return;
         }
         advance();
@@ -322,7 +322,8 @@ public final class Lexer {
             default -> {
                 add(TokenType.INVALID, String.valueOf(c), start, pos);
                 error(start, pos,
-                        "Mit dem Zeichen " + quote(String.valueOf(c)) + " kann Manifold hier nichts anfangen.",
+                        Msg.of("msg.factorynetwork.lexer.manifold_does_not_know_what_do",
+                                quote(String.valueOf(c))),
                         null);
             }
         }
@@ -343,8 +344,8 @@ public final class Lexer {
             add(paired, expected, start, pos);
         } else {
             add(TokenType.INVALID, source.substring(start, pos), start, pos);
-            error(start, pos, "Hier fehlt ein Zeichen.",
-                    "Gemeint ist vermutlich " + quote(expected) + ".");
+            error(start, pos, Msg.of("msg.factorynetwork.lexer.character_missing_here"),
+                    Msg.of("msg.factorynetwork.lexer.probably_meant", quote(expected)));
         }
     }
 

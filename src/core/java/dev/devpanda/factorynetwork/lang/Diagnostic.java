@@ -87,7 +87,7 @@ public record Diagnostic(Severity severity, Span span, String message, String hi
 
     @Override
     public String toString() {
-        String prefix = severity == Severity.ERROR ? "Fehler" : "Warnung";
+        String prefix = severity == Severity.ERROR ? Msg.of("msg.factorynetwork.diagnostic.error") : Msg.of("msg.factorynetwork.diagnostic.warning");
         String where = file.isEmpty() ? "" : file + " ";
         return prefix + " " + where + span + ": " + message
                 + (hint == null ? "" : " " + hint);

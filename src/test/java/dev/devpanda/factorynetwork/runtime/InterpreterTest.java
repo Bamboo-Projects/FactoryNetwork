@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.German;
 import dev.devpanda.factorynetwork.lang.parse.Parser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -27,14 +28,14 @@ class InterpreterTest {
 
         @Override
         public long move(Value amount, Value from, Value to) {
-            moves.add((from == null ? "?" : from.describe()) + " -> " + to.describe()
-                    + " (" + amount.describe() + ")");
+            moves.add((from == null ? "?" : German.of(from.describe())) + " -> " + German.of(to.describe())
+                    + " (" + German.of(amount.describe()) + ")");
             return 1;
         }
 
         @Override
         public long count(Value what) {
-            return counts.getOrDefault(what.describe(), 0L);
+            return counts.getOrDefault(German.of(what.describe()), 0L);
         }
 
         @Override
@@ -162,8 +163,8 @@ class InterpreterTest {
                     }""", host);
             ScriptError error = assertThrows(ScriptError.class,
                     () -> interpreter.call("test", List.of()));
-            assertTrue(error.getMessage().contains("zu lange"), error::getMessage);
-            assertTrue(error.hint().contains("Worker"), error::hint);
+            assertTrue(German.of(error.getMessage()).contains("zu lange"), error::getMessage);
+            assertTrue(German.of(error.hint()).contains("Worker"), error::hint);
         }
 
         @Test
@@ -175,7 +176,7 @@ class InterpreterTest {
                     }""", host);
             ScriptError error = assertThrows(ScriptError.class,
                     () -> interpreter.call("test", List.of()));
-            assertTrue(error.getMessage().contains("null"));
+            assertTrue(German.of(error.getMessage()).contains("null"));
         }
     }
 
@@ -253,8 +254,8 @@ class InterpreterTest {
                     }""", host);
             ScriptError error = assertThrows(ScriptError.class,
                     () -> interpreter.call("test", List.of()));
-            assertTrue(error.getMessage().contains("cruhser_1"), error::getMessage);
-            assertTrue(error.hint().contains("crusher_1"), error::hint);
+            assertTrue(German.of(error.getMessage()).contains("cruhser_1"), error::getMessage);
+            assertTrue(German.of(error.hint()).contains("crusher_1"), error::hint);
         }
 
         @Test
@@ -272,7 +273,7 @@ class InterpreterTest {
                     () -> interpreter.call("test", List.of()));
             // The ordinary path cannot wait; that is no gap, but the division
             // of labour. The message must point the way.
-            assertTrue(error.hint().contains("Abläufen"), error::hint);
+            assertTrue(German.of(error.hint()).contains("Abläufen"), error::hint);
         }
     }
 
@@ -380,7 +381,7 @@ class InterpreterTest {
 
         ScriptError error = org.junit.jupiter.api.Assertions.assertThrows(
                 ScriptError.class, () -> interpreter.call("fragen", List.of()));
-        assertTrue(error.getMessage().contains("Gruppe"), error.getMessage());
+        assertTrue(German.of(error.getMessage()).contains("Gruppe"), German.of(error.getMessage()));
     }
 
     @Test
@@ -463,6 +464,6 @@ class InterpreterTest {
 
         ScriptError error = org.junit.jupiter.api.Assertions.assertThrows(
                 ScriptError.class, () -> interpreter.call("rechnen", List.of()));
-        assertTrue(error.getMessage().contains("min"), error.getMessage());
+        assertTrue(German.of(error.getMessage()).contains("min"), German.of(error.getMessage()));
     }
 }

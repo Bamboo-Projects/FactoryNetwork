@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.compat.jade;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.block.entity.StorageLinkBlockEntity;
 import dev.devpanda.factorynetwork.platform.Nbt;
 import net.minecraft.ChatFormatting;
@@ -42,7 +43,7 @@ public enum StorageLinkInfo implements IBlockComponentProvider,
                     .withStyle(ChatFormatting.YELLOW));
             return;
         }
-        tooltip.add(Component.translatable("message.factorynetwork.storage_link.attached", system)
+        tooltip.add(Component.translatable("message.factorynetwork.storage_link.attached", Texts.component(system))
                 .withStyle(ChatFormatting.GRAY));
         if (!Nbt.getBoolean(data, KEY_REACHABLE)) {
             // AE2 without a free connection or power, RS without energy.

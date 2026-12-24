@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.util.Texts;
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.platform.Names;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
 import net.minecraft.world.item.Item;
@@ -53,7 +55,7 @@ public final class SelectionSummary {
             if (missing != null) {
                 // No full stop at the end: the editor's box shows a piece of
                 // information, not a sentence.
-                String message = missing.message();
+                String message = Texts.show(missing.message());
                 lines.add(message.endsWith(".")
                         ? message.substring(0, message.length() - 1) : message);
                 return lines;
@@ -86,15 +88,17 @@ public final class SelectionSummary {
      */
     private static List<String> summarise(List<String> lines, List<String> names) {
         if (names.isEmpty()) {
-            lines.add("trifft nichts");
+            lines.add(Msg.of("msg.factorynetwork.editor_tooltip.matches_nothing"));
             return lines;
         }
-        lines.add("trifft " + names.size() + (names.size() == 1 ? " Art" : " Arten"));
+        lines.add(Msg.of("msg.factorynetwork.selection_summary.matches", names.size(),
+                names.size() == 1 ? Msg.of("msg.factorynetwork.selection_summary.kind") : Msg.of("msg.factorynetwork.selection_summary.kinds")));
         for (int i = 0; i < Math.min(names.size(), MAX_NAMES); i++) {
             lines.add(names.get(i));
         }
         if (names.size() > MAX_NAMES) {
-            lines.add("… und " + (names.size() - MAX_NAMES) + " weitere");
+            lines.add(Msg.of("msg.factorynetwork.display_values.more",
+                    names.size() - MAX_NAMES));
         }
         return lines;
     }

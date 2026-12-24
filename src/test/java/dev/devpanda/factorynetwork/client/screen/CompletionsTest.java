@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.lang.German;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +23,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * worse than none.
  */
 class CompletionsTest {
+
+    @BeforeAll
+    static void speakGerman() {
+        German.speak();
+    }
 
     private static List<String> texts(List<Completions.Entry> entries) {
         return entries.stream().map(Completions.Entry::text).toList();

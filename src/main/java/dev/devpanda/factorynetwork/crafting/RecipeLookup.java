@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.crafting;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.platform.Names;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.Item;
@@ -168,6 +169,7 @@ public final class RecipeLookup implements CraftingPlanner.Recipes<Item> {
         List<String> lines = new ArrayList<>();
         missing.forEach((item, amount) ->
                 lines.add(amount + " " + Names.of(item)));
-        return "es fehlt: " + String.join(", ", lines);
+        return Msg.of("msg.factorynetwork.recipe_lookup.missing",
+                String.join(", ", lines));
     }
 }

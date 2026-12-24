@@ -52,9 +52,8 @@ public final class SelectorWords {
      * soon as the kind registers, its own answer replaces this one.
      */
     public static final Unavailable CHEMICAL_NEEDS_ITS_MOD = new Unavailable(
-            "Chemikalien brauchen Mekanism.",
-            "chemical: spricht die Chemikalien von Mekanism an, und die Mod ist "
-                    + "in diesem Pack nicht installiert.");
+            Msg.of("msg.factorynetwork.selector_words.chemicals_need_mekanism"),
+            Msg.of("msg.factorynetwork.selector_words.chemical_addresses_chemicals_mekanism_that_mod"));
 
     private static final Map<String, Supplier<Unavailable>> AVAILABILITY = new LinkedHashMap<>();
 

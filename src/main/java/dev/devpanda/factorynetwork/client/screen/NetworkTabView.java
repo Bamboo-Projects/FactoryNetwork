@@ -164,7 +164,7 @@ public class NetworkTabView {
         // doesn't answer the question you have in mind: is that a lot?
         int capacity = ClientTraffic.capacity();
         String rate = capacity > 0
-                ? Bandwidth.usage(jetzt / Bandwidth.TICKS_PER_SECOND, capacity)
+                ? Bandwidth.usage(jetzt / Bandwidth.TICKS_PER_SECOND, capacity).getString()
                 : Bandwidth.perSecond(jetzt / Bandwidth.TICKS_PER_SECOND);
         graphics.drawString(font, rate, right - font.width(rate), line + 3,
                 TerminalScreen.TEXT, false);

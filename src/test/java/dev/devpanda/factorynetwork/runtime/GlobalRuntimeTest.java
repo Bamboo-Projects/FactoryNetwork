@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.German;
 import dev.devpanda.factorynetwork.lang.parse.Parser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -238,6 +239,6 @@ class GlobalRuntimeTest {
         ScriptError error = assertThrows(ScriptError.class,
                 () -> interpreter.call("fuellen", List.of()));
 
-        assertTrue(error.getMessage().contains("zu lang"), error.getMessage());
+        assertTrue(German.of(error.getMessage()).contains("zu lang"), German.of(error.getMessage()));
     }
 }

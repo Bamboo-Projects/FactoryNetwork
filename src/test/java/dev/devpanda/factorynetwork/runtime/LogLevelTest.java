@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.German;
 import dev.devpanda.factorynetwork.lang.Diagnostic;
 import dev.devpanda.factorynetwork.lang.Project;
 import dev.devpanda.factorynetwork.lang.ast.Program;
@@ -144,7 +145,7 @@ class LogLevelTest {
                 }""")).parse().diagnostics();
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("eingebaut")),
+                        German.of(problem.message()).contains("eingebaut")),
                 () -> "die Meldung fehlt: " + problems);
     }
 

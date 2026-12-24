@@ -14,14 +14,14 @@ package dev.devpanda.factorynetwork.lang;
  * a minute of GameTest.
  */
 public enum Side {
-    DOWN("unten"),
-    UP("oben"),
-    NORTH("Norden"),
-    SOUTH("Süden"),
-    WEST("Westen"),
-    EAST("Osten"),
+    DOWN(Msg.of("msg.factorynetwork.side.below")),
+    UP(Msg.of("msg.factorynetwork.side.above")),
+    NORTH(Msg.of("msg.factorynetwork.side.north")),
+    SOUTH(Msg.of("msg.factorynetwork.side.south")),
+    WEST(Msg.of("msg.factorynetwork.side.west")),
+    EAST(Msg.of("msg.factorynetwork.side.east")),
     /** Offered without a side — applies to every direction. */
-    ANY("überall");
+    ANY(Msg.of("msg.factorynetwork.side.everywhere"));
 
     private final String written;
 

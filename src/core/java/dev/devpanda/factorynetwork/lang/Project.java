@@ -257,9 +257,8 @@ public record Project(Map<String, String> files) {
                                 .anyMatch(free -> free.name().equals(declaration.name()))) {
                     diagnostics.add(new Diagnostic(Diagnostic.Severity.ERROR,
                             declaration.span(),
-                            "„" + declaration.name() + "“ ist eingebaut.",
-                            "Es schreibt ins Protokoll. Nenn deine Funktion anders — "
-                                    + "sonst stünde sie da und liefe nie.",
+                            Msg.of("msg.factorynetwork.project.built", declaration.name()),
+                            Msg.of("msg.factorynetwork.project.writes_log_give_your_function_another"),
                             name));
                     continue;
                 }
@@ -267,9 +266,9 @@ public record Project(Map<String, String> files) {
                 if (taken != null) {
                     diagnostics.add(new Diagnostic(Diagnostic.Severity.ERROR,
                             declaration.span(),
-                            "„" + declaration.name() + "“ steht schon in " + taken + ".",
-                            "Alle Dateien eines Projekts teilen einen Namensraum. "
-                                    + "Zwei gleiche Namen sind einer zu viel.",
+                            Msg.of("msg.factorynetwork.project.already_exists", declaration.name(),
+                                    taken),
+                            Msg.of("msg.factorynetwork.project.all_files_project_share_one_namespace"),
                             name));
                     continue;
                 }

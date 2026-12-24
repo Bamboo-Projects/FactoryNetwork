@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.lang.German;
+import org.junit.jupiter.api.BeforeAll;
 import dev.devpanda.factorynetwork.client.screen.Completions;
 import dev.devpanda.factorynetwork.lang.DeviceProfile;
 import dev.devpanda.factorynetwork.lang.Side;
@@ -19,6 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class CompletionsDetailTest {
 
+    @BeforeAll
+    static void speakGerman() {
+        German.speak();
+    }
+
     @Test
     @DisplayName("A device names what it can do")
     void aDeviceNamesWhatItCanDo() {
@@ -27,7 +34,7 @@ class CompletionsDetailTest {
                         Side.NORTH, new DeviceProfile.Access(3, 0, false),
                         Side.UP, new DeviceProfile.Access(0, 0, true)));
 
-        String detail = Completions.abilities(crusher);
+        String detail = German.of(Completions.abilities(crusher));
 
         assertTrue(detail.contains("Gegenstände"), () -> "war: " + detail);
         assertTrue(detail.contains("Strom"), () -> "war: " + detail);
@@ -45,7 +52,7 @@ class CompletionsDetailTest {
         DeviceProfile stone = new DeviceProfile("block.minecraft.stone", "minecraft",
                 Side.NORTH, Map.of());
 
-        assertEquals("nichts anzuschließen", Completions.abilities(stone));
+        assertEquals("nichts anzuschließen", German.of(Completions.abilities(stone)));
     }
 
     @Test
@@ -57,7 +64,7 @@ class CompletionsDetailTest {
                         Side.NORTH, slots, Side.SOUTH, slots,
                         Side.EAST, slots, Side.WEST, slots));
 
-        String detail = Completions.abilities(machine);
+        String detail = German.of(Completions.abilities(machine));
 
         assertEquals("Gegenstände", detail,
                 "vier Seiten mit Fächern sind trotzdem eine Fähigkeit");

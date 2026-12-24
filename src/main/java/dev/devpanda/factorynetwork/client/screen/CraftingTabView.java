@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.client.ClientCraftingState;
 import dev.devpanda.factorynetwork.network.packet.CraftingActionPacket;
 import dev.devpanda.factorynetwork.network.packet.CraftingStatePacket;
@@ -121,7 +123,7 @@ public class CraftingTabView {
 
             // The reason sits below it and indented: it belongs to the job
             // and yet is not the job.
-            String detail = job.detail().isEmpty() ? statusOf(job) : job.detail();
+            String detail = job.detail().isEmpty() ? statusOf(job) : Texts.show(job.detail());
             // Wrapped: a list of what is missing is longer than the pane.
             for (var part : font.split(Component.literal(detail), width - 20)) {
                 graphics.drawString(font, part, x + 9, line, TerminalScreen.TEXT_DIM, false);

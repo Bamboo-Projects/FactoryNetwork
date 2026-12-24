@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.network.packet;
 
+import dev.devpanda.factorynetwork.util.Texts;
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.FactoryNetwork;
 import dev.devpanda.factorynetwork.block.entity.ControllerBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -89,14 +91,14 @@ public record DeployProgramPacket(BlockPos terminal, Map<String, String> files)
                 // should learn that, and not their typos first.
                 if (!mayEdit(player, controller)) {
                     net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                            new DeployResultPacket(false, Component.translatable(
-                                    "message.factorynetwork.protection.denied").getString()));
+                            new DeployResultPacket(false, Msg.of(
+                                    "message.factorynetwork.protection.denied")));
                     return;
                 }
                 if (!menu.charge(player, dev.devpanda.factorynetwork.network.Power.REMOTE_ACTION)) {
                     net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                             new DeployResultPacket(false,
-                                    "Die Batterie enthält nicht genug Energie zum Übernehmen."));
+                                    Msg.of("msg.factorynetwork.deploy_program_packet.battery_does_not_hold_enough_energy")));
                     return;
                 }
                 boolean accepted = controller.deploy(
@@ -106,11 +108,10 @@ public record DeployProgramPacket(BlockPos terminal, Map<String, String> files)
                 // the client does not know at all, because it cannot compile
                 // them itself.
                 String line = accepted
-                        ? Component.translatable("message.factorynetwork.deploy.accepted",
-                                controller.program().workers().size()).getString()
+                        ? Msg.of("message.factorynetwork.deploy.accepted",
+                                controller.program().workers().size())
                         : controller.diagnostics().isEmpty()
-                                ? Component.translatable(
-                                        "message.factorynetwork.deploy.rejected", 0).getString()
+                                ? Msg.of("message.factorynetwork.deploy.rejected", 0)
                                 : controller.diagnostics().get(0).message();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                         new DeployResultPacket(accepted, line));
@@ -118,12 +119,12 @@ public record DeployProgramPacket(BlockPos terminal, Map<String, String> files)
                 // message, not twelve.
                 if (!accepted) {
                     controller.diagnostics().forEach(diagnostic ->
-                            player.sendSystemMessage(Component.literal(diagnostic.toString())));
+                            player.sendSystemMessage(Texts.component(diagnostic.toString())));
                 }
             }, () -> {
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                        new DeployResultPacket(false, Component.translatable(
-                                "message.factorynetwork.deploy.no_controller").getString()));
+                        new DeployResultPacket(false, Msg.of(
+                                "message.factorynetwork.deploy.no_controller")));
                 player.sendSystemMessage(
                         Component.translatable("message.factorynetwork.deploy.no_controller"));
             });
