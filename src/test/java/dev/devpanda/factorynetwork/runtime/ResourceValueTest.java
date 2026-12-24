@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.German;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,20 +30,20 @@ class ResourceValueTest {
     @Test
     @DisplayName("An item selection counts kinds")
     void anitemSelectionCountsKinds() {
-        assertEquals("0 Arten", Value.Selection.ofItems(List.of(), 64).describe());
+        assertEquals("0 Arten", German.of(Value.Selection.ofItems(List.of(), 64).describe()));
     }
 
     @Test
     @DisplayName("A fluid selection counts fluids")
     void afluidSelectionCountsFluids() {
-        assertEquals("0 Flüssigkeiten", Value.Selection.ofFluids(List.of(), 1000).describe());
+        assertEquals("0 Flüssigkeiten", German.of(Value.Selection.ofFluids(List.of(), 1000).describe()));
     }
 
     @Test
     @DisplayName("A chemical selection counts chemicals")
     void achemicalSelectionCountsChemicals() {
-        assertEquals("2 Chemikalien", Value.Selection.ofChemicals(
-                List.of("mekanism:hydrogen", "mekanism:oxygen"), 500).describe());
+        assertEquals("2 Chemikalien", German.of(Value.Selection.ofChemicals(
+                List.of("mekanism:hydrogen", "mekanism:oxygen"), 500).describe()));
     }
 
     @Test
@@ -101,9 +102,9 @@ class ResourceValueTest {
         ScriptError error = assertThrows(ScriptError.class,
                 () -> interpreter.call("zeigen", List.of()));
 
-        assertTrue(error.getMessage().contains("it.fluid")
-                        || String.valueOf(error.hint()).contains("it.fluid"),
-                () -> "gemeldet wurde: " + error.getMessage() + " / " + error.hint());
+        assertTrue(German.of(error.getMessage()).contains("it.fluid")
+                        || String.valueOf(German.of(error.hint())).contains("it.fluid"),
+                () -> "gemeldet wurde: " + German.of(error.getMessage()) + " / " + German.of(error.hint()));
     }
 
     /** A paper world with an inventory it makes up. */

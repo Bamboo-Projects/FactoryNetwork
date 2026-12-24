@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.network.packet;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.FactoryNetwork;
 import dev.devpanda.factorynetwork.client.ClientFlowState;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -36,14 +37,14 @@ public record FlowStatePacket(List<Line> flows, Compute compute, Supply supply,
         public WorkerLine {
             name = bounded(name, 128);
             status = bounded(status, 32);
-            detail = bounded(detail, 512);
+            detail = bounded(detail, 2048);
         }
 
         public static final StreamCodec<RegistryFriendlyByteBuf, WorkerLine> STREAM_CODEC =
                 StreamCodec.composite(
                         ByteBufCodecs.stringUtf8(128), WorkerLine::name,
                         ByteBufCodecs.stringUtf8(32), WorkerLine::status,
-                        ByteBufCodecs.stringUtf8(512), WorkerLine::detail,
+                        ByteBufCodecs.stringUtf8(2048), WorkerLine::detail,
                         ByteBufCodecs.VAR_LONG, WorkerLine::moved,
                         WorkerLine::new);
 
@@ -68,7 +69,7 @@ public record FlowStatePacket(List<Line> flows, Compute compute, Supply supply,
 
         private static String bounded(String text, int limit) {
             if (text == null) return "";
-            return text.length() <= limit ? text : text.substring(0, limit - 1) + "…";
+            return text.length() <= limit ? text : Msg.clip(text, limit - 1) + "…";
         }
     }
 
@@ -127,7 +128,7 @@ public record FlowStatePacket(List<Line> flows, Compute compute, Supply supply,
                         ByteBufCodecs.VAR_LONG, Line::id,
                         ByteBufCodecs.stringUtf8(128), Line::entry,
                         ByteBufCodecs.stringUtf8(32), Line::status,
-                        ByteBufCodecs.stringUtf8(256), Line::detail,
+                        ByteBufCodecs.stringUtf8(2048), Line::detail,
                         Line::new);
     }
 
@@ -139,7 +140,7 @@ public record FlowStatePacket(List<Line> flows, Compute compute, Supply supply,
                     Line.STREAM_CODEC.apply(ByteBufCodecs.list(256)), FlowStatePacket::flows,
                     Compute.STREAM_CODEC, FlowStatePacket::compute,
                     Supply.STREAM_CODEC, FlowStatePacket::supply,
-                    ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(128)),
+                    ByteBufCodecs.stringUtf8(2048).apply(ByteBufCodecs.list(128)),
                     FlowStatePacket::globals,
                     WorkerLine.STREAM_CODEC.apply(ByteBufCodecs.list(512)), FlowStatePacket::workers,
                     FlowStatePacket::new);

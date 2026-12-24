@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.lang.parse;
 
+import dev.devpanda.factorynetwork.lang.German;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +28,7 @@ class StockParseTest {
     void stockWithoutAmountIsAnError() {
         var result = Parser.parse("stock item:torch\n");
         assertTrue(result.hasErrors());
-        assertTrue(result.diagnostics().stream().anyMatch(d -> d.hint() != null && d.hint().contains("stock 512")),
+        assertTrue(result.diagnostics().stream().anyMatch(d -> German.of(d.hint()) != null && German.of(d.hint()).contains("stock 512")),
                 () -> "Hinweis fehlt: " + result.diagnostics());
     }
 }

@@ -31,8 +31,8 @@ public record LogStatePacket(List<Line> lines) implements CustomPacketPayload {
                 StreamCodec.composite(
                         ByteBufCodecs.stringUtf8(16), Line::level,
                         ByteBufCodecs.VAR_LONG, Line::time,
-                        ByteBufCodecs.stringUtf8(64), Line::source,
-                        ByteBufCodecs.stringUtf8(256), Line::text,
+                        ByteBufCodecs.stringUtf8(256), Line::source,
+                        ByteBufCodecs.stringUtf8(2048), Line::text,
                         Line::new);
     }
 

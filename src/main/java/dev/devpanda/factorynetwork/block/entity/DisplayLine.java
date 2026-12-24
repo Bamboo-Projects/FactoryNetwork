@@ -69,7 +69,7 @@ public record DisplayLine(String text, @Nullable Item icon, List<Cell> grid) {
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DisplayLine> STREAM_CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.stringUtf8(512), DisplayLine::text,
+                    ByteBufCodecs.stringUtf8(2048), DisplayLine::text,
                     ByteBufCodecs.optional(ByteBufCodecs.registry(Registries.ITEM)),
                     line -> Optional.ofNullable(line.icon()),
                     Cell.STREAM_CODEC.apply(ByteBufCodecs.list(GRID_LIMIT)), DisplayLine::grid,

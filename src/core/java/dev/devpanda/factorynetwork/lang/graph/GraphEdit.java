@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.lang.graph;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.Lexer;
 import dev.devpanda.factorynetwork.lang.Span;
 import dev.devpanda.factorynetwork.lang.Token;
@@ -73,7 +74,7 @@ public final class GraphEdit {
         String src = nfc(source);
         int close = declaration.span().end() - 1;
         if (close < 0 || close >= src.length() || src.charAt(close) != '}') {
-            throw new IllegalArgumentException("Die Deklaration endet nicht mit einer Klammer.");
+            throw new IllegalArgumentException(Msg.of("msg.factorynetwork.graph_edit.declaration_does_not_end_with_brace"));
         }
         int closeLineStart = src.lastIndexOf('\n', close - 1) + 1;
         String outer = leading(src, declaration.span().start());
@@ -102,7 +103,7 @@ public final class GraphEdit {
             case FROM -> "from ";
             case TO -> "to ";
             case OVERFLOW -> "overflow to ";
-            default -> throw new IllegalArgumentException(kind + " ist kein Ziel.");
+            default -> throw new IllegalArgumentException(Msg.of("msg.factorynetwork.graph_edit.not_target", kind));
         };
         return addLine(source, worker, word + target);
     }

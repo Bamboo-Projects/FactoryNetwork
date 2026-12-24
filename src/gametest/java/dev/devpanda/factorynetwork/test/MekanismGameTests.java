@@ -378,7 +378,7 @@ public final class MekanismGameTests {
             entity.callFunction("versuchen", java.util.List.of());
         } catch (ScriptError error) {
             gemeldet = true;
-            helper.assertTrue(error.getMessage().contains("trifft"),
+            helper.assertTrue(German.of(error.getMessage()).contains("trifft"),
                     "Die Meldung soll sagen, dass die Auswahl nichts trifft: "
                             + error.getMessage());
         }
@@ -452,7 +452,7 @@ public final class MekanismGameTests {
                     var state = entity.runtime().states().get("gase");
                     helper.assertValueEqual(state.status.name(), "HALTED",
                             "der Worker muss anhalten");
-                    helper.assertTrue(state.detail.contains("gibtsnicht"),
+                    helper.assertTrue(German.of(state.detail).contains("gibtsnicht"),
                             "und sagen, welches Gerät fehlt: " + state.detail);
                 })
                 .thenSucceed();
@@ -485,7 +485,7 @@ public final class MekanismGameTests {
                     var state = entity.runtime().states().get("gase");
                     helper.assertValueEqual(state.status.name(), "HALTED",
                             "der Worker muss anhalten");
-                    helper.assertTrue(state.detail.contains("Speicher"),
+                    helper.assertTrue(German.of(state.detail).contains("Speicher"),
                             "und auf den Speicher zeigen: " + state.detail);
                 })
                 .thenSucceed();
@@ -529,7 +529,7 @@ public final class MekanismGameTests {
                 dev.devpanda.factorynetwork.lang.Selectors.parse(
                         "chemical:mekanism/hydrogen"));
 
-        helper.assertValueEqual(summary.get(0), "trifft 1 Art", "die Zahl");
+        helper.assertValueEqual(German.of(summary.get(0)), "trifft 1 Art", "die Zahl");
         helper.assertTrue(summary.size() > 1, "und der Name: " + summary);
         helper.succeed();
     }

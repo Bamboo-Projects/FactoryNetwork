@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.hall;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.block.entity.ControllerBlockEntity;
 import dev.devpanda.factorynetwork.block.entity.StorageLinkBlockEntity;
 import dev.devpanda.factorynetwork.network.ControllerRegistry;
@@ -87,7 +88,7 @@ public final class HallLink implements StorageLinkAdapter {
 
     @Override
     public String systemName() {
-        return "Fabrikhalle";
+        return Msg.of("msg.factorynetwork.sample.hall");
     }
 
     @Override

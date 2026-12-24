@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.compat.mekanism;
 
+import dev.devpanda.factorynetwork.lang.Msg;
+
 /**
  * What this mod knows about Mekanism, as long as it can do nothing with it.
  *
@@ -64,14 +66,14 @@ public final class FnMekanism {
     /** Why a chemical selection doesn't work right now. */
     public static String reason() {
         return installed()
-                ? "Chemikalien sind noch nicht angebunden."
+                ? Msg.of("msg.factorynetwork.fn_mekanism.chemicals_not_connected_yet")
                 : dev.devpanda.factorynetwork.lang.SelectorWords.CHEMICAL_NEEDS_ITS_MOD.message();
     }
 
     /** And what the player can do about it. */
     public static String hint() {
         return installed()
-                ? "Die Schreibweise steht, die Anbindung an Mekanism ist in Arbeit."
+                ? Msg.of("msg.factorynetwork.fn_mekanism.syntax_place_mekanism_integration_progress")
                 : dev.devpanda.factorynetwork.lang.SelectorWords.CHEMICAL_NEEDS_ITS_MOD.hint();
     }
 }

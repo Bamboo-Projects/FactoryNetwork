@@ -112,7 +112,7 @@ public final class EditorApp {
         try {
             Files.createDirectories(folder);
             // Monaco is version-cached; our application changes independently.
-            for (String name : new String[]{"index.html", "demo.html", "app.js", "editor-state.js", "ide.css", "worker-source.js"}) {
+            for (String name : new String[]{"index.html", "demo.html", "app.js", "editor-state.js", "i18n.js", "ide.css", "worker-source.js"}) {
                 try (InputStream stream = loader.getResourceAsStream("assets/factorynetwork/web/ide/" + name)) {
                     if (stream == null) {
                         LOG.warn("Die Editor-Datei fehlt im Klassenpfad: {}", name);
@@ -121,6 +121,9 @@ public final class EditorApp {
                     Files.copy(stream, folder.resolve(name), StandardCopyOption.REPLACE_EXISTING);
                 }
             }
+            // The page follows the language chosen in the game, not that of the system.
+            Files.writeString(folder.resolve("language.js"), "window.fnLanguage = \""
+                    + client.getLanguageManager().getSelected().replaceAll("[^a-zA-Z_]", "") + "\";\n");
         } catch (IOException broken) {
             LOG.warn("Die Seite ließ sich nicht ablegen", broken);
             return null;

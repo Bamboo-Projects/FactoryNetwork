@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.block.entity;
 
+import dev.devpanda.factorynetwork.util.Texts;
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.platform.Names;
 import dev.devpanda.factorynetwork.platform.Nbt;
 import dev.devpanda.factorynetwork.lang.BuiltinEvents;
@@ -328,8 +330,9 @@ public class ControllerBlockEntity extends BlockEntity {
                     newProject.files().get(lock.getKey()))) {
                 this.diagnostics = new ArrayList<>(List.of(new Diagnostic(Diagnostic.Severity.ERROR,
                         new dev.devpanda.factorynetwork.lang.Span(0, 0, 1, 1),
-                        lock.getKey() + " wird von " + lock.getValue() + " bearbeitet.",
-                        "Übernimm den aktuellen Entwurf oder warte, bis die Datei freigegeben ist.",
+                        Msg.of("msg.factorynetwork.controller_block_entity.being_edited_by",
+                                lock.getKey(), lock.getValue()),
+                        Msg.of("msg.factorynetwork.controller_block_entity.adopt_current_draft_or_wait_until"),
                         lock.getKey())));
                 return rejectDeploy();
             }
@@ -343,8 +346,8 @@ public class ControllerBlockEntity extends BlockEntity {
             // up in a save it cannot read.
             this.diagnostics = new ArrayList<>(List.of(new Diagnostic(Diagnostic.Severity.ERROR,
                     new dev.devpanda.factorynetwork.lang.Span(0, 0, 1, 1),
-                    "Dieser Controller wurde von einer neueren Version der Mod gespeichert.",
-                    "Aktualisiere Factory Network. Bis dahin bleibt er unverändert und läuft nicht.")));
+                    Msg.of("msg.factorynetwork.controller_block_entity.this_controller_was_saved_by_newer"),
+                    Msg.of("msg.factorynetwork.controller_block_entity.update_factory_network_until_then_stays"))));
             return false;
         }
         // With an eye on the network: even someone who writes through the
@@ -369,9 +372,8 @@ public class ControllerBlockEntity extends BlockEntity {
             // and no one would know why.
             this.diagnostics.add(new Diagnostic(Diagnostic.Severity.ERROR,
                     new dev.devpanda.factorynetwork.lang.Span(0, 0, 1, 1),
-                    "Kein Serverschrank im Netz.",
-                    "Setze einen Serverschrank ans Kabel und bestücke einen Einschub "
-                            + "mit Rechenwerk, Speicher und Datenträger."));
+                    Msg.of("msg.factorynetwork.controller_block_entity.no_server_rack_network"),
+                    Msg.of("msg.factorynetwork.controller_block_entity.connect_server_rack_cable_fit_slot")));
             return rejectDeploy();
         }
         if (result.hasErrors()) {
@@ -384,10 +386,9 @@ public class ControllerBlockEntity extends BlockEntity {
         if (size > diskSpace()) {
             this.diagnostics.add(new Diagnostic(Diagnostic.Severity.ERROR,
                     new dev.devpanda.factorynetwork.lang.Span(0, 0, 1, 1),
-                    "Das Programm ist zu groß: " + size + " Anweisungen, "
-                            + diskSpace() + " passen auf die Datenträger.",
-                    "Bau größere Datenträger ein oder kürze das Programm. "
-                            + "Kommentare und Leerzeilen zählen nicht mit."));
+                    Msg.of("msg.factorynetwork.controller_block_entity.program_too_large_instructions_fit_on",
+                            size, diskSpace()),
+                    Msg.of("msg.factorynetwork.controller_block_entity.install_larger_disks_or_shorten_program")));
             return rejectDeploy();
         }
         // Waiting flows go the same way as over a server restart: write down,
@@ -946,7 +947,7 @@ public class ControllerBlockEntity extends BlockEntity {
         if (steps == 0) {
             jobs.forEach(job -> job.note(
                     dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                    "kein Fabricator im Netz"));
+                    Msg.of("msg.factorynetwork.controller_block_entity.no_fabricator_network")));
             return;
         }
         for (var job : jobs) {
@@ -1041,7 +1042,8 @@ public class ControllerBlockEntity extends BlockEntity {
             lines.add(step.yield() + " " + Names.of(step.result()) + " ·" + where);
         }
         for (var entry : plan.missing().entrySet()) {
-            lines.add("fehlt: " + entry.getValue() + " " + Names.of(entry.getKey()));
+            lines.add(Msg.of("msg.factorynetwork.controller_block_entity.missing",
+                    entry.getValue(), Names.of(entry.getKey())));
         }
         return lines;
     }
@@ -1088,7 +1090,7 @@ public class ControllerBlockEntity extends BlockEntity {
             // A recipe that no longer exists: the job can no longer be
             // finished, and waiting on that would mean waiting forever.
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.FAILED,
-                    "kein Rezept mehr");
+                    Msg.of("msg.factorynetwork.controller_block_entity.no_recipe_any_more"));
             return false;
         }
         // At most one stack of the target per step. A job for ten thousand
@@ -1111,8 +1113,9 @@ public class ControllerBlockEntity extends BlockEntity {
         for (var entry : step.consumed().entrySet()) {
             if (storage.count(entry.getKey()) < entry.getValue()) {
                 job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                        "es fehlt: " + entry.getValue() + " "
-                                + Names.of(entry.getKey()));
+                        Msg.of("msg.factorynetwork.controller_block_entity.missing_2",
+                                entry.getValue(),
+                                Names.of(entry.getKey())));
                 return false;
             }
         }
@@ -1134,7 +1137,7 @@ public class ControllerBlockEntity extends BlockEntity {
             if (got < entry.getValue()) {
                 refund(paid);
                 job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                        "der Speicher gibt nicht her, was er zeigt");
+                        Msg.of("msg.factorynetwork.controller_block_entity.storage_does_not_give_out_what"));
                 return false;
             }
         }
@@ -1151,7 +1154,7 @@ public class ControllerBlockEntity extends BlockEntity {
             storage.extract(step.result(), step.yield() - left);
             refund(step.consumed());
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                    "der Speicher ist voll");
+                    Msg.of("msg.factorynetwork.controller_block_entity.storage_full"));
             return false;
         }
         if (step.result() == job.target()) {
@@ -1161,7 +1164,8 @@ public class ControllerBlockEntity extends BlockEntity {
             // but it should be shown, otherwise a job over a machine looks for
             // minutes as if nothing were happening.
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.RUNNING,
-                    "baut " + step.yield() + " " + Names.of(step.result()));
+                    Msg.of("msg.factorynetwork.controller_block_entity.making", step.yield(),
+                            Names.of(step.result())));
         }
         return true;
     }
@@ -1206,7 +1210,8 @@ public class ControllerBlockEntity extends BlockEntity {
                 .stationOf(step.station());
         if (station == null) {
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.FAILED,
-                    "unbekannte Station " + step.station());
+                    Msg.of("msg.factorynetwork.controller_block_entity.unknown_station",
+                            step.station()));
             return false;
         }
         var first = step.consumed().entrySet().iterator().next();
@@ -1214,7 +1219,8 @@ public class ControllerBlockEntity extends BlockEntity {
         String free = freeMachine(step.station(), station, ingredient);
         if (free == null) {
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                    "wartet auf " + machineName(step.station()) + " im Netz");
+                    Msg.of("msg.factorynetwork.controller_block_entity.waiting_for_network",
+                            machineName(step.station())));
             return false;
         }
         var handler = machineInventory(free);
@@ -1237,7 +1243,8 @@ public class ControllerBlockEntity extends BlockEntity {
         }
         if (placed <= 0) {
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                    machineName(step.station()) + " nimmt gerade nichts an");
+                    Msg.of("msg.factorynetwork.controller_block_entity.accepts_nothing_right_now",
+                            machineName(step.station())));
             return false;
         }
         job.setRunning(new dev.devpanda.factorynetwork.crafting.CraftingJob.Running(
@@ -1266,7 +1273,8 @@ public class ControllerBlockEntity extends BlockEntity {
         var handler = machineSide(device);
         if (handler == null) {
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                    "an " + device + " hängt keine Maschine");
+                    Msg.of("msg.factorynetwork.controller_block_entity.no_machine_attached",
+                            device));
             return false;
         }
         // Test first, then extract: a machine that rejects the second
@@ -1277,7 +1285,8 @@ public class ControllerBlockEntity extends BlockEntity {
                     entry.getKey(), (int) (long) entry.getValue());
             if (!insertAll(handler, probe, true).isEmpty()) {
                 job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                        device + " nimmt gerade nicht alles an");
+                        Msg.of("msg.factorynetwork.controller_block_entity.does_not_accept_everything_right_now",
+                                device));
                 return false;
             }
         }
@@ -1302,7 +1311,7 @@ public class ControllerBlockEntity extends BlockEntity {
             if (got < entry.getValue()) {
                 refund(paid);
                 job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                        "der Speicher gibt nicht her, was er zeigt");
+                        Msg.of("msg.factorynetwork.controller_block_entity.storage_does_not_give_out_what"));
                 return false;
             }
         }
@@ -1324,7 +1333,7 @@ public class ControllerBlockEntity extends BlockEntity {
         job.setRunning(new dev.devpanda.factorynetwork.crafting.CraftingJob.Running(
                 step.station(), device, step.result(), step.yield(), 0));
         job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.RUNNING,
-                "läuft in " + device);
+                Msg.of("msg.factorynetwork.controller_block_entity.running", device));
         return true;
     }
 
@@ -1378,7 +1387,7 @@ public class ControllerBlockEntity extends BlockEntity {
         var options = dev.devpanda.factorynetwork.runtime.FluidSelection
                 .resolve(extra.selection());
         if (options.isEmpty()) {
-            return "diese Auswahl trifft keine Flüssigkeit";
+            return Msg.of("msg.factorynetwork.controller_block_entity.this_selection_matches_no_fluid");
         }
         net.minecraft.world.level.material.Fluid chosen = null;
         for (var fluid : options) {
@@ -1389,18 +1398,20 @@ public class ControllerBlockEntity extends BlockEntity {
         }
         if (chosen == null) {
             var first = options.get(0);
-            return "es fehlen " + (need - fluidStorage.count(first)) + " mB "
-                    + fluidName(first);
+            return Msg.of("msg.factorynetwork.controller_block_entity.missing_mb",
+                    need - fluidStorage.count(first), fluidName(first));
         }
         var tank = machineTank(device);
         if (tank == null) {
-            return device + " hat keinen Tank für " + fluidName(chosen);
+            return Msg.of("msg.factorynetwork.controller_block_entity.has_no_tank_for",
+                    device, fluidName(chosen));
         }
         int wanted = (int) Math.min(need, Integer.MAX_VALUE);
         var stack = new net.neoforged.neoforge.fluids.FluidStack(chosen, wanted);
         if (tank.fill(stack, net.neoforged.neoforge.fluids.capability.IFluidHandler
                 .FluidAction.SIMULATE) < wanted) {
-            return device + " nimmt gerade nicht genug " + fluidName(chosen) + " an";
+            return Msg.of("msg.factorynetwork.controller_block_entity.does_not_accept_enough_right_now",
+                    device, fluidName(chosen));
         }
         if (probe) {
             return null;
@@ -1434,8 +1445,8 @@ public class ControllerBlockEntity extends BlockEntity {
                 .resolve(extra.selection());
         if (ids.isEmpty()) {
             return dev.devpanda.factorynetwork.compat.mekanism.FnMekanism.installed()
-                    ? "diese Auswahl trifft keine Chemikalie"
-                    : "dafür fehlt Mekanism";
+                    ? Msg.of("msg.factorynetwork.controller_block_entity.this_selection_matches_no_chemical")
+                    : Msg.of("msg.factorynetwork.controller_block_entity.mekanism_missing_for_this");
         }
         String chosen = null;
         for (String id : ids) {
@@ -1446,19 +1457,22 @@ public class ControllerBlockEntity extends BlockEntity {
         }
         if (chosen == null) {
             String first = ids.get(0);
-            return "es fehlen " + (need - chemicalStorage.count(first)) + " mB "
-                    + dev.devpanda.factorynetwork.compat.mekanism.Chemicals.nameOf(first);
+            return Msg.of("msg.factorynetwork.controller_block_entity.missing_mb",
+                    need - chemicalStorage.count(first),
+                    dev.devpanda.factorynetwork.compat.mekanism.Chemicals.nameOf(first));
         }
         var connector = connectorNamed(device);
         if (connector == null) {
-            return "an " + device + " hängt keine Maschine";
+            return Msg.of("msg.factorynetwork.controller_block_entity.no_machine_attached",
+                    device);
         }
         var facing = connector.facing();
         var target = connector.pos().relative(facing);
         String name = dev.devpanda.factorynetwork.compat.mekanism.Chemicals.nameOf(chosen);
         if (dev.devpanda.factorynetwork.compat.mekanism.ChemicalStores.roomFor(
                 level, target, facing.getOpposite(), chosen, need) < need) {
-            return device + " nimmt gerade nicht genug " + name + " an";
+            return Msg.of("msg.factorynetwork.controller_block_entity.does_not_accept_enough_right_now",
+                    device, name);
         }
         if (probe) {
             return null;
@@ -1585,7 +1599,8 @@ public class ControllerBlockEntity extends BlockEntity {
                 : machineInventory(running.device());
         if (handler == null || (!declared && station == null)) {
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                    running.device() + " ist nicht erreichbar");
+                    Msg.of("msg.factorynetwork.controller_block_entity.cannot_reached",
+                            running.device()));
             return false;
         }
         // Ask first, then collect. What does not fit into storage stays in the
@@ -1594,7 +1609,7 @@ public class ControllerBlockEntity extends BlockEntity {
         long fits = storage.room(running.result(), running.left());
         if (fits <= 0) {
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                    "der Speicher ist voll");
+                    Msg.of("msg.factorynetwork.controller_block_entity.storage_full"));
             return false;
         }
         long wanted = Math.min(running.left(), fits);
@@ -1604,8 +1619,10 @@ public class ControllerBlockEntity extends BlockEntity {
                         .getCount();
         if (got <= 0) {
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.WAITING,
-                    "wartet auf " + running.device()
-                            + (declared ? "" : " — hat er " + station.supply() + "?"));
+                    Msg.of("msg.factorynetwork.controller_block_entity.waiting_for",
+                            running.device(),
+                            declared ? "" : Msg.of("msg.factorynetwork.controller_block_entity.does_have",
+                                    station.supply())));
             return false;
         }
         long rest = storage.insert(running.result(), got);
@@ -1618,7 +1635,8 @@ public class ControllerBlockEntity extends BlockEntity {
         if (done < running.expected()) {
             job.setRunning(running.withDone(done));
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.RUNNING,
-                    done + " von " + running.expected() + " aus " + running.device());
+                    Msg.of("msg.factorynetwork.controller_block_entity.from", done,
+                            running.expected(), running.device()));
             return true;
         }
         job.setRunning(null);
@@ -1626,7 +1644,8 @@ public class ControllerBlockEntity extends BlockEntity {
             job.produced((int) done);
         } else {
             job.note(dev.devpanda.factorynetwork.crafting.CraftingJob.Status.RUNNING,
-                    done + " " + Names.of(running.result()) + " fertig");
+                    Msg.of("msg.factorynetwork.controller_block_entity.done", done,
+                            Names.of(running.result())));
         }
         return true;
     }
@@ -1704,13 +1723,13 @@ public class ControllerBlockEntity extends BlockEntity {
         }
         String name = projectPersistence.path().getFileName().toString();
         if (deploy(incoming)) {
-            note("Projekt aus " + name + " übernommen: "
-                    + String.join(", ", incoming.names()));
+            note(Msg.of("msg.factorynetwork.controller_block_entity.project_taken_over_from",
+                    name, String.join(", ", incoming.names())));
         } else {
             // The errors stand in the code tab as always. Here only the note
             // that it was the files and not the terminal.
             note(dev.devpanda.factorynetwork.runtime.LogLevel.ERROR, name,
-                    "Fehler beim Übernehmen — das laufende Programm läuft weiter.");
+                    Msg.of("msg.factorynetwork.controller_block_entity.apply_failed_running_program_keeps_running"));
         }
         // In both cases, and in the second all the more: whoever works in VS
         // Code sees nothing otherwise — their program silently does not run.
@@ -1731,7 +1750,12 @@ public class ControllerBlockEntity extends BlockEntity {
      */
     private void writeStatus(java.nio.file.Path folder) {
         dev.devpanda.factorynetwork.lang.ProgramStatus.write(folder,
-                diagnostics, List.copyOf(graph.connectorNames()), displayNames(),
+                // The file is for an editor outside the game, which has no
+                // language files: it gets finished sentences.
+                diagnostics.stream().map(problem -> new dev.devpanda.factorynetwork.lang.Diagnostic(
+                        problem.severity(), problem.span(), Texts.show(problem.message()),
+                        Texts.show(problem.hint()), problem.file(), problem.fix())).toList(),
+                List.copyOf(graph.connectorNames()), displayNames(),
                 // What counts as a resource kind in this pack, only the
                 // running game knows — since foreign mods may register their
                 // own.
@@ -2487,12 +2511,14 @@ public class ControllerBlockEntity extends BlockEntity {
         }
         for (String name : unknown) {
             panels.add(DisplayStatePacket.Panel.ofText(name,
-                    List.of("§eim Netz, aber das Programm kennt kein display " + name),
+                    List.of(Msg.of("msg.factorynetwork.controller_block_entity.network_but_program_has_no_display",
+                            name)),
                     List.of()));
         }
         if (nameless > 0) {
             panels.add(DisplayStatePacket.Panel.ofText("—",
-                    List.of("§8" + nameless + " Tafel(n) ohne Namen"), List.of()));
+                    List.of(Msg.of("msg.factorynetwork.controller_block_entity.unnamed_panel_s",
+                            nameless)), List.of()));
         }
     }
 
@@ -2523,11 +2549,13 @@ public class ControllerBlockEntity extends BlockEntity {
         return MultiblockInstances.resolve(program, graph.connectorNames()).values().stream()
                 .map(instance -> {
                     if (instance.ambiguous()) {
-                        return instance.name() + ": mehrere Vorlagen passen";
+                        return Msg.of("msg.factorynetwork.controller_block_entity.several_templates_match",
+                                instance.name());
                     }
                     if (!instance.missing().isEmpty()) {
-                        return instance.name() + ": es fehlt "
-                                + String.join(", ", instance.missing());
+                        return Msg.of("msg.factorynetwork.controller_block_entity.missing_3",
+                                instance.name(),
+                                String.join(", ", instance.missing()));
                     }
                     return instance.name() + ": " + instance.template().name();
                 })
@@ -2567,8 +2595,8 @@ public class ControllerBlockEntity extends BlockEntity {
                 && ORDER.equals(callee.value()) && !declaresFunction(ORDER)) {
             if (player == null) {
                 note(dev.devpanda.factorynetwork.runtime.LogLevel.WARN, display.name(),
-                        "Der Knopf " + entry.label() + " liefert an den, der ihn drückt — "
-                                + "hier hat ihn niemand gedrückt.");
+                        Msg.of("msg.factorynetwork.controller_block_entity.button_delivers_whoever_presses_nobody_pressed",
+                                entry.label()));
                 return;
             }
             order(player, call, entry.label());
@@ -2577,7 +2605,8 @@ public class ControllerBlockEntity extends BlockEntity {
         String function = functionNameOf(entry.value());
         if (function == null) {
             note(dev.devpanda.factorynetwork.runtime.LogLevel.ERROR, display.name(),
-                    "Der Knopf " + entry.label() + " nennt keine Funktion.");
+                    Msg.of("msg.factorynetwork.controller_block_entity.button_names_no_function",
+                            entry.label()));
             return;
         }
         try {
@@ -2618,7 +2647,7 @@ public class ControllerBlockEntity extends BlockEntity {
                 : dev.devpanda.factorynetwork.runtime.ItemSelection.resolve(what);
         if (items.isEmpty()) {
             note(dev.devpanda.factorynetwork.runtime.LogLevel.ERROR, label,
-                    "request braucht eine Auswahl, zum Beispiel request(64 item:iron_ingot).");
+                    Msg.of("msg.factorynetwork.controller_block_entity.request_needs_selection_for_example_request"));
             return;
         }
         long wanted = what instanceof Expr.Amount amount && amount.count() != null
@@ -3083,7 +3112,7 @@ public class ControllerBlockEntity extends BlockEntity {
     public Flow startFlow(String functionName, List<Value> arguments) {
         FlowEngine engine = flowEngine();
         if (engine == null) {
-            throw new ScriptError("Keine Welt.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.controller_block_entity.no_world"));
         }
         Flow flow = engine.start(functionName, arguments);
         engine.tick(level.getGameTime());
@@ -3103,7 +3132,7 @@ public class ControllerBlockEntity extends BlockEntity {
     /** Calls a function of the program — for tests and the terminal. */
     public Value callFunction(String name, List<Value> arguments) {
         if (level == null) {
-            throw new ScriptError("Keine Welt.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.controller_block_entity.no_world"));
         }
         WorldHost host = newHost();
         Interpreter interpreter = new Interpreter(program, host,
@@ -3139,7 +3168,7 @@ public class ControllerBlockEntity extends BlockEntity {
             return "?";
         }
         if (!dev.devpanda.factorynetwork.lang.ReadOnly.onlyReads(expr)) {
-            return "(würde etwas ändern — nur lesende Ausdrücke)";
+            return Msg.of("msg.factorynetwork.controller_block_entity.would_change_something_read_only_expressions");
         }
         if (level == null) {
             return "?";
@@ -3211,9 +3240,10 @@ public class ControllerBlockEntity extends BlockEntity {
         heldBack.add(stack);
         add(new dev.devpanda.factorynetwork.runtime.LogEntry(
                 dev.devpanda.factorynetwork.runtime.LogLevel.WARN,
-                System.currentTimeMillis(), "Speicher",
-                stack.getCount() + "x " + stack.getHoverName().getString()
-                        + " wird zurückgehalten: nichts nimmt es gerade an."));
+                System.currentTimeMillis(), Msg.of("msg.factorynetwork.controller_block_entity.storage"),
+                Msg.of("msg.factorynetwork.controller_block_entity.x_held_back_nothing_accepts_right",
+                        stack.getCount(),
+                        stack.getHoverName().getString())));
     }
 
     /**

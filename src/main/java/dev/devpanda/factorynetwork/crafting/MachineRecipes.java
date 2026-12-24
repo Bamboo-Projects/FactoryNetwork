@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.crafting;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -50,13 +51,13 @@ public final class MachineRecipes implements CraftingPlanner.Recipes<Item> {
     }
 
     /** Furnace, blast furnace, smoker: ingredient in 0, fuel in 1, result in 2. */
-    private static final Station FURNACE = new Station(0, 2, "Brennstoff");
+    private static final Station FURNACE = new Station(0, 2, Msg.of("msg.factorynetwork.machine_recipes.fuel"));
 
     /** The mod's own press: stamp in 0, material in 1, result in 2. */
     private static final Station PRESS =
             new Station(dev.devpanda.factorynetwork.block.entity.PressBlockEntity.SLOT_MATERIAL,
                     dev.devpanda.factorynetwork.block.entity.PressBlockEntity.SLOT_RESULT,
-                    "einen Stempel");
+                    Msg.of("msg.factorynetwork.machine_recipes.stamp"));
 
     /** The ids under which the stations appear in the plan. */
     public static final String SMELTING = "minecraft:smelting";
@@ -112,11 +113,11 @@ public final class MachineRecipes implements CraftingPlanner.Recipes<Item> {
      */
     public static String machineName(String station) {
         return switch (station) {
-            case SMELTING -> "einen Ofen";
-            case BLASTING -> "einen Schmelzofen";
-            case SMOKING -> "einen Räucherofen";
-            case PRESSING -> "eine Presse";
-            default -> "eine Maschine";
+            case SMELTING -> Msg.of("msg.factorynetwork.machine_recipes.furnace");
+            case BLASTING -> Msg.of("msg.factorynetwork.machine_recipes.blast_furnace");
+            case SMOKING -> Msg.of("msg.factorynetwork.machine_recipes.smoker");
+            case PRESSING -> Msg.of("msg.factorynetwork.machine_recipes.press");
+            default -> Msg.of("msg.factorynetwork.machine_recipes.machine");
         };
     }
 

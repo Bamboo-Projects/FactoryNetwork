@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.lang.DeviceProfile;
 import dev.devpanda.factorynetwork.network.packet.DeviceProfileCodec;
 import dev.devpanda.factorynetwork.network.packet.NamedPlace;
@@ -38,7 +39,7 @@ public final class ClientNetworkState {
         connectors = new ArrayList<>(packet.connectors());
         displays = new ArrayList<>(packet.displays());
         workers = new ArrayList<>(packet.workers());
-        plants = new ArrayList<>(packet.plants());
+        plants = new ArrayList<>(Texts.show(packet.plants()));
         fluids = new ArrayList<>(packet.fluids());
 
         Map<String, DeviceProfile> received = new HashMap<>();

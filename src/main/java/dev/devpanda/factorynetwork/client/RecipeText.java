@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 
@@ -23,8 +24,9 @@ public final class RecipeText {
     }
 
     public static String of(List<Part> inputs, List<Part> outputs) {
-        String name = outputs.isEmpty() ? "rezept" : nameOf(outputs.get(0).selection());
-        StringBuilder out = new StringBuilder("recipe ").append(name).append(" at maschine {\n");
+        String name = outputs.isEmpty() ? Texts.of("msg.factorynetwork.sample.recipe") : nameOf(outputs.get(0).selection());
+        StringBuilder out = new StringBuilder("recipe ").append(name).append(" at ")
+                .append(Texts.of("msg.factorynetwork.sample.machine")).append(" {\n");
         for (Part part : inputs) {
             out.append("    in ").append(part.amount()).append(' ').append(part.selection()).append('\n');
         }
@@ -39,7 +41,7 @@ public final class RecipeText {
         int cut = Math.max(selection.lastIndexOf('/'), selection.lastIndexOf(':'));
         String base = cut < 0 ? selection : selection.substring(cut + 1);
         String name = base.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
-        return name.isEmpty() || Character.isDigit(name.charAt(0)) ? "rezept_" + name : name;
+        return name.isEmpty() || Character.isDigit(name.charAt(0)) ? Texts.of("msg.factorynetwork.sample.recipe") + "_" + name : name;
     }
 
     /** How the language writes an item id: the minecraft namespace short. */

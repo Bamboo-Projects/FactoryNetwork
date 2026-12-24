@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.bamboocef.web.api.FnWeb;
 import dev.devpanda.factorynetwork.client.EditorApp;
 import dev.devpanda.factorynetwork.client.menu.TerminalMenu;
@@ -23,12 +24,12 @@ public final class WebEditorLoadingScreen extends Screen {
     @Override
     protected void init() {
         int y = height / 2 + 28;
-        addRenderableWidget(Button.builder(Component.literal("Erneut versuchen"), b -> tryOpen())
+        addRenderableWidget(Button.builder(Component.literal(Texts.of("msg.factorynetwork.web_editor_loading_screen.try_again")), b -> tryOpen())
                 .bounds(width / 2 - 155, y, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Klassischer Editor"),
+        addRenderableWidget(Button.builder(Component.literal(Texts.of("msg.factorynetwork.web_editor_loading_screen.classic_editor")),
                         b -> minecraft.setScreen(new CodeScreen(parent, menu.position())))
                 .bounds(width / 2 + 5, y, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Zurück zum Terminal"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(Texts.of("msg.factorynetwork.web_editor_loading_screen.back_terminal")), b -> onClose())
                 .bounds(width / 2 - 100, y + 26, 200, 20).build());
     }
 
@@ -56,11 +57,11 @@ public final class WebEditorLoadingScreen extends Screen {
         graphics.centeredText(font, title, width / 2, height / 2 - 48, 0xFF78DC8C);
         var status = FnWeb.status();
         String text = switch (status.state()) {
-            case NOT_STARTED -> "Der Editor wird vorbereitet …";
-            case NOT_DOWNLOADED -> "BambooCEF wird heruntergeladen. Der Editor öffnet sich anschließend automatisch.";
-            case READY -> "Der Editor wird geöffnet …";
-            case UNSUPPORTED -> "Der Web-Editor ist auf diesem Betriebssystem noch nicht verfügbar.";
-            default -> "BambooCEF konnte den Editor nicht starten. Der klassische Editor bleibt verfügbar.";
+            case NOT_STARTED -> Texts.of("msg.factorynetwork.web_editor_loading_screen.preparing_editor");
+            case NOT_DOWNLOADED -> Texts.of("msg.factorynetwork.web_editor_loading_screen.downloading_bamboocef_editor_opens_automatically_afterwards");
+            case READY -> Texts.of("msg.factorynetwork.web_editor_loading_screen.opening_editor");
+            case UNSUPPORTED -> Texts.of("msg.factorynetwork.web_editor_loading_screen.web_editor_not_available_on_this");
+            default -> Texts.of("msg.factorynetwork.web_editor_loading_screen.bamboocef_could_not_start_editor_classic");
         };
         graphics.textWithWordWrap(font, Component.literal(text), Math.max(16, width / 2 - 210),
                 height / 2 - 20, Math.min(420, width - 32), 0xFFD3DBD5);

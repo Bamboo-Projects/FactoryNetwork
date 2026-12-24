@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.analyser.AnalyserData;
 import dev.devpanda.factorynetwork.network.packet.AnalyserDataPacket;
 
@@ -20,7 +21,8 @@ public final class ClientAnalyserState {
 
     public static void accept(AnalyserDataPacket packet) {
         data = new AnalyserData(packet.nodes(), packet.links(), packet.summary(), packet.heat(),
-                packet.floating());
+                packet.floating().stream().map(above -> new AnalyserData.Floating(above.pos(),
+                        Texts.show(above.lines()))).toList());
         lastUpdate = System.currentTimeMillis();
     }
 

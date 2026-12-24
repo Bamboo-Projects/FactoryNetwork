@@ -34,8 +34,8 @@ public record CraftingStatePacket(List<Line> jobs) implements CustomPacketPayloa
                         ByteBufCodecs.VAR_INT, Line::wanted,
                         ByteBufCodecs.VAR_INT, Line::done,
                         ByteBufCodecs.stringUtf8(32), Line::status,
-                        ByteBufCodecs.stringUtf8(256), Line::detail,
-                        ByteBufCodecs.stringUtf8(128).apply(ByteBufCodecs.list(PLAN_LINES)),
+                        ByteBufCodecs.stringUtf8(2048), Line::detail,
+                        ByteBufCodecs.stringUtf8(1024).apply(ByteBufCodecs.list(PLAN_LINES)),
                         Line::plan,
                         Line::new);
     }

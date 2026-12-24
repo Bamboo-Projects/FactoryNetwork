@@ -34,8 +34,8 @@ class EventCheckTest {
                 }""");
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("inventory_changed")
-                                && problem.message().contains("löst niemand aus")),
+                        German.of(problem.message()).contains("inventory_changed")
+                                && German.of(problem.message()).contains("löst niemand aus")),
                 () -> "die Meldung fehlt: " + problems);
     }
 
@@ -48,7 +48,7 @@ class EventCheckTest {
                 }""");
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.hint() != null && problem.hint().contains("device_online")),
+                        German.of(problem.hint()) != null && German.of(problem.hint()).contains("device_online")),
                 () -> "der Vorschlag fehlt: " + problems);
     }
 
@@ -63,9 +63,9 @@ class EventCheckTest {
         // Without the list it stays open whether it was a typo or whether
         // this event simply does not exist.
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.hint() != null
-                                && problem.hint().contains("redstone_changed")
-                                && problem.hint().contains("emit")),
+                        German.of(problem.hint()) != null
+                                && German.of(problem.hint()).contains("redstone_changed")
+                                && German.of(problem.hint()).contains("emit")),
                 () -> "die Liste fehlt: " + problems);
     }
 
@@ -103,11 +103,11 @@ class EventCheckTest {
                 }""");
 
         assertTrue(tooMany.stream().anyMatch(problem ->
-                        problem.message().contains("device_online")
-                                && problem.message().contains("2 Namen")),
+                        German.of(problem.message()).contains("device_online")
+                                && German.of(problem.message()).contains("2 Namen")),
                 () -> "die Meldung fehlt: " + tooMany);
         assertTrue(tooMany.stream().anyMatch(problem ->
-                        problem.hint() != null && problem.hint().contains("redstone_changed")),
+                        German.of(problem.hint()) != null && German.of(problem.hint()).contains("redstone_changed")),
                 () -> "der Hinweis auf den einzigen mit zwei Werten fehlt: " + tooMany);
 
         // If you do not need the strength, you may leave it out.
@@ -181,7 +181,7 @@ class EventCheckTest {
                     log("nie")
                 }""");
         assertTrue(problems.stream().anyMatch(problem -> problem.severity() == Diagnostic.Severity.ERROR
-                        && problem.message().contains("Geräte-Ereignisse")),
+                        && German.of(problem.message()).contains("Geräte-Ereignisse")),
                 () -> "die Meldung fehlt: " + problems);
     }
 

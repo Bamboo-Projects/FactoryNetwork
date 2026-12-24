@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.lang.Msg;
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.lang.Span;
 import dev.devpanda.factorynetwork.lang.ast.Block;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
@@ -64,14 +66,15 @@ public class FlowCanvas {
     private static final Map<String, String> TEMPLATES = new LinkedHashMap<>();
 
     static {
-        TEMPLATES.put("let", "let wert = 0");
-        TEMPLATES.put("assign", "wert = 0");
+        TEMPLATES.put("let", "let " + Msg.of("msg.factorynetwork.sample.value") + " = 0");
+        TEMPLATES.put("assign", Msg.of("msg.factorynetwork.sample.value") + " = 0");
         TEMPLATES.put("if", "if true {\n}");
         TEMPLATES.put("for", "for x in 1..3 {\n}");
         TEMPLATES.put("while", "while false {\n}");
-        TEMPLATES.put("move", "move 1 item:stone from quelle to ziel");
-        TEMPLATES.put("call", "log(\"Hallo\")");
-        TEMPLATES.put("emit", "emit Ereignis()");
+        TEMPLATES.put("move", "move 1 item:stone from " + Msg.of("msg.factorynetwork.sample.from")
+                + " to " + Msg.of("msg.factorynetwork.sample.to"));
+        TEMPLATES.put("call", "log(\"" + Msg.of("msg.factorynetwork.sample.hello") + "\")");
+        TEMPLATES.put("emit", "emit " + Msg.of("msg.factorynetwork.sample.event") + "()");
         TEMPLATES.put("sleep", "sleep 1s");
         TEMPLATES.put("return", "return");
         TEMPLATES.put("break", "break");
@@ -621,7 +624,7 @@ public class FlowCanvas {
                 ? problemIn(span) : null;
         List<Component> lines = new ArrayList<>();
         if (problem != null) {
-            lines.add(Component.literal(problem.message()));
+            lines.add(Component.literal(Texts.show(problem.message())));
         }
         // What an expression is right now, asked of the network the way the
         // text editor asks when one hovers it.
@@ -839,7 +842,7 @@ public class FlowCanvas {
         List<ContextMenu.Entry> entries = new ArrayList<>();
         for (Map.Entry<String, String> template : TEMPLATES.entrySet()) {
             entries.add(new ContextMenu.Entry("screen.factorynetwork.flow.kind." + template.getKey(), true,
-                    () -> host.apply(place.apply(template.getValue()))));
+                    () -> host.apply(place.apply(Texts.show(template.getValue())))));
         }
         menu = new ContextMenu(font, (int) mouseX, (int) mouseY, entries);
     }

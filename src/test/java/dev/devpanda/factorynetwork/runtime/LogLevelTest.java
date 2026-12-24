@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.German;
 import dev.devpanda.factorynetwork.lang.Diagnostic;
 import dev.devpanda.factorynetwork.lang.Project;
 import dev.devpanda.factorynetwork.lang.ast.Program;
@@ -94,7 +95,7 @@ class LogLevelTest {
 
         assertEquals(List.of(LogLevel.DEBUG, LogLevel.INFO, LogLevel.WARN, LogLevel.ERROR),
                 written.stream().map(LogEntry::level).toList());
-        assertEquals("c", written.get(2).text(), "Der Text bleibt der Text");
+        assertEquals("c", German.of(written.get(2).text()), "Der Text bleibt der Text");
     }
 
     @Test
@@ -108,7 +109,7 @@ class LogLevelTest {
 
         assertEquals(1, written.size());
         assertEquals(LogLevel.INFO, written.get(0).level());
-        assertEquals("Es läuft", written.get(0).text());
+        assertEquals("Es läuft", German.of(written.get(0).text()));
     }
 
     @Test
@@ -119,7 +120,7 @@ class LogLevelTest {
                     warn(3 + 4)
                 }""");
 
-        assertEquals("7", written.get(0).text(), "describe() macht den Text");
+        assertEquals("7", German.of(written.get(0).text()), "describe() macht den Text");
     }
 
     @Test
@@ -144,7 +145,7 @@ class LogLevelTest {
                 }""")).parse().diagnostics();
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("eingebaut")),
+                        German.of(problem.message()).contains("eingebaut")),
                 () -> "die Meldung fehlt: " + problems);
     }
 

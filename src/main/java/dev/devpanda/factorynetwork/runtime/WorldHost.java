@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.util.Texts;
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.Span;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
 import dev.devpanda.factorynetwork.network.FactoryGraph;
@@ -89,8 +91,8 @@ public final class WorldHost implements Interpreter.Host {
         var connector = connectorFor(device);
         if (connector == null
                 || !(connector.level() instanceof net.minecraft.server.level.ServerLevel server)) {
-            throw new ScriptError("Nichts im Netz heißt „" + device + "“.",
-                    "Ein Klick geht an ein Gerät, das im Netz hängt.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.network_check.nothing_network_called", device),
+                    Msg.of("msg.factorynetwork.world_host.click_goes_device_that_network"));
         }
         var position = connector.pos();
         var facing = connector.facing();
@@ -162,10 +164,10 @@ public final class WorldHost implements Interpreter.Host {
         ItemStack arm(dev.devpanda.factorynetwork.upgrade.Arm kind) {
             ItemStack found = part.arm(kind);
             if (found.isEmpty()) {
-                throw new ScriptError("„" + device + "“ hat kein "
-                        + (kind == dev.devpanda.factorynetwork.upgrade.Arm.COMBAT
-                                ? "Kampf-Upgrade." : "Arbeits-Upgrade."),
-                        "Rechtsklick mit dem Upgrade auf den Connector baut es ein.");
+                throw new ScriptError(Msg.of("msg.factorynetwork.world_host.has_no", device,
+                        kind == dev.devpanda.factorynetwork.upgrade.Arm.COMBAT
+                                ? Msg.of("msg.factorynetwork.world_host.combat_upgrade") : Msg.of("msg.factorynetwork.world_host.work_upgrade")),
+                        Msg.of("msg.factorynetwork.network_check.right_click_connector_with_upgrade_install"));
             }
             return found;
         }
@@ -186,9 +188,8 @@ public final class WorldHost implements Interpreter.Host {
         var connector = connectorFor(device);
         if (connector == null
                 || !(connector.level() instanceof net.minecraft.server.level.ServerLevel server)) {
-            throw new ScriptError("Nichts im Netz heißt „" + device + "“.",
-                    "Abbauen, setzen, benutzen und angreifen gehen von einem Gerät aus, "
-                            + "das im Netz hängt.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.network_check.nothing_network_called", device),
+                    Msg.of("msg.factorynetwork.world_host.mining_placing_using_attacking_start_from"));
         }
         var position = connector.pos();
         var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(server, CLICKER);
@@ -739,9 +740,8 @@ public final class WorldHost implements Interpreter.Host {
                 if (isEverything(amount)) {
                     items = List.copyOf(storage.byItem().keySet());
                 } else {
-                    throw new ScriptError("Aus dem Speicher muss stehen, was bewegt wird.",
-                            "Zum Beispiel: move 64 item:iron_ore from storage to crusher_1 "
-                                    + "— oder all, wenn wirklich alles gemeint ist.");
+                    throw new ScriptError(Msg.of("msg.factorynetwork.world_host.from_storage_has_say_what_moved"),
+                            Msg.of("msg.factorynetwork.world_host.for_example_move_64_item_iron"));
                 }
             }
             long moved = 0;
@@ -806,9 +806,9 @@ public final class WorldHost implements Interpreter.Host {
     private long moveForeign(ResourceKind kind, Value amount, Value from, Value to) {
         var machine = kind.machine();
         if (machine == dev.devpanda.factorynetwork.network.MachineAccess.NONE) {
-            throw new ScriptError(kind.prefix() + " lässt sich an keiner Maschine bewegen.",
-                    "Die Mod, die diese Art mitbringt, hat dafür keinen Zugriff "
-                            + "angemeldet. Im Netz lagern kann sie trotzdem.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.cannot_moved_at_any_machine",
+                    kind.prefix()),
+                    Msg.of("msg.factorynetwork.world_host.mod_that_adds_this_kind_has"));
         }
         List<?> keys = keysOf(kind, amount);
         long limit = amountOf(amount);
@@ -859,14 +859,14 @@ public final class WorldHost implements Interpreter.Host {
             return machineOf(memberFor(group));
         }
         if (!(value instanceof Value.Device device)) {
-            throw new ScriptError("Bei move fehlt die Maschine.",
-                    "Zum Beispiel: move 1000 chemical:mekanism/hydrogen "
-                            + "from elektrolyseur to storage");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.move_missing_machine"),
+                    Msg.of("msg.factorynetwork.world_host.for_example_move_1000_chemical_mekanism"));
         }
         var connector = connectorFor(device.name());
         if (connector == null) {
-            throw new ScriptError("Der Connector " + device.name() + " ist nicht erreichbar.",
-                    "Vielleicht ist sein Chunk gerade nicht geladen.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.connector_cannot_reached",
+                    device.name()),
+                    Msg.of("msg.factorynetwork.world_host.perhaps_its_chunk_not_loaded_right"));
         }
         // The facing comes from the part and no longer from the BlockState:
         // up to six sit on one cable block, and each points somewhere else.
@@ -968,17 +968,19 @@ public final class WorldHost implements Interpreter.Host {
             return tankOf(memberFor(group));
         }
         if (!(value instanceof Value.Device device)) {
-            throw new ScriptError("Bei move fehlt der Tank.",
-                    "Zum Beispiel: move 1000 fluid:water from bottich to kessel");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.move_missing_tank"),
+                    Msg.of("msg.factorynetwork.world_host.for_example_move_1000_fluid_water"));
         }
         var connector = connectorFor(device.name());
         if (connector == null) {
-            throw new ScriptError("Der Connector " + device.name() + " ist nicht erreichbar.",
-                    "Vielleicht ist sein Chunk gerade nicht geladen.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.connector_cannot_reached",
+                    device.name()),
+                    Msg.of("msg.factorynetwork.world_host.perhaps_its_chunk_not_loaded_right"));
         }
         IFluidHandler tank = connector.machineTank();
         if (tank == null) {
-            throw new ScriptError("An " + device.name() + " hängt nichts, das Flüssigkeit hält.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.nothing_that_holds_fluid_attached",
+                    device.name()));
         }
         return NotifyingHandlers.fluids(tank, noticeFor(device.name()));
     }
@@ -1004,8 +1006,9 @@ public final class WorldHost implements Interpreter.Host {
         }
         List<Fluid> fluids = FluidSelection.resolve(parsed);
         if (fluids.isEmpty()) {
-            throw new ScriptError("Die Auswahl " + written + " trifft keine Flüssigkeit.",
-                    "Gibt es sie in diesem Pack? Fließendes Wasser zählt nicht mit.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.selection_matches_no_fluid",
+                    written),
+                    Msg.of("msg.factorynetwork.world_host.does_exist_this_pack_flowing_water"));
         }
         return fluids;
     }
@@ -1013,8 +1016,8 @@ public final class WorldHost implements Interpreter.Host {
     private long drainInto(IItemHandler source, List<Item> items, long limit,
                            java.util.function.Predicate<ItemStack> test) {
         if (source == null) {
-            throw new ScriptError("Bei move fehlt die Quelle.",
-                    "Zum Beispiel: move item:iron_ore from chest to storage");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.move_missing_its_source"),
+                    Msg.of("msg.factorynetwork.world_host.for_example_move_item_iron_ore"));
         }
         source = dev.devpanda.factorynetwork.network.link.KeyedItems.narrow(source, items);
         long moved = 0;
@@ -1032,8 +1035,8 @@ public final class WorldHost implements Interpreter.Host {
             long fits = storage.room(
                     dev.devpanda.factorynetwork.storage.ItemKey.of(stack), wanted);
             if (fits <= 0) {
-                throw new ScriptError("Der Speicher ist voll.",
-                        "Ein Laufwerk mit freier Zelle schafft Platz.");
+                throw new ScriptError(Msg.of("msg.factorynetwork.world_host.storage_full"),
+                        Msg.of("msg.factorynetwork.world_host.drive_with_free_cell_makes_room"));
             }
             ItemStack taken = source.extractItem(slot, (int) Math.min(wanted, fits), false);
             long rest = storage.insert(taken);
@@ -1046,8 +1049,8 @@ public final class WorldHost implements Interpreter.Host {
                     if (holdBack != null) {
                         holdBack.accept(zurueck);
                     }
-                    throw new ScriptError("Der Speicher ist voll.",
-                            "Ein Laufwerk mit freier Zelle schafft Platz.");
+                    throw new ScriptError(Msg.of("msg.factorynetwork.world_host.storage_full"),
+                            Msg.of("msg.factorynetwork.world_host.drive_with_free_cell_makes_room"));
                 }
             }
             moved += taken.getCount() - rest;
@@ -1059,7 +1062,7 @@ public final class WorldHost implements Interpreter.Host {
                           List<Item> items, long limit,
                           java.util.function.Predicate<ItemStack> test) {
         if (source == null) {
-            throw new ScriptError("Bei move fehlt die Quelle.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.move_missing_its_source"));
         }
         Handoffs.Handoff done = Handoffs.items(source, target, items, limit, test);
         warnStranded(done.stranded());
@@ -1076,8 +1079,8 @@ public final class WorldHost implements Interpreter.Host {
      */
     private void warnStranded(long stranded) {
         if (stranded > 0) {
-            log(LogLevel.WARN, "Das Ziel hat " + stranded
-                    + " Gegenstände behalten, die die Quelle nicht hergab.");
+            log(LogLevel.WARN, Msg.of("msg.factorynetwork.world_host.target_kept_items_that_source_did",
+                    stranded));
         }
     }
 
@@ -1127,9 +1130,8 @@ public final class WorldHost implements Interpreter.Host {
         }
         List<Item> items = itemsOf(what);
         if (items.size() != 1) {
-            throw new ScriptError("craft braucht genau eine Art.",
-                    "Zum Beispiel: craft(64 item:chest). Ein Tag, der mehreres "
-                            + "trifft, sagt nicht, was gebaut werden soll.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.craft_needs_exactly_one_kind"),
+                    Msg.of("msg.factorynetwork.world_host.for_example_craft_64_item_chest"));
         }
         long amount = amountOf(what);
         return crafting.applyAsLong(items.get(0),
@@ -1200,7 +1202,7 @@ public final class WorldHost implements Interpreter.Host {
         if (player == null) {
             return false;
         }
-        player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(text));
+        player.sendOverlayMessage(Texts.component(text));
         return true;
     }
 
@@ -1224,10 +1226,11 @@ public final class WorldHost implements Interpreter.Host {
     public double measureAt(String device, String what) {
         DeviceMeasures.Measure measure = DeviceMeasures.get(what);
         if (measure == null) {
-            throw new ScriptError("Niemand misst " + what + ".",
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.nobody_measures", what),
                     DeviceMeasures.names().isEmpty()
-                            ? "In diesem Pack bietet keine Mod Messwerte an."
-                            : "Bekannt sind: " + String.join(", ", DeviceMeasures.names()) + ".");
+                            ? Msg.of("msg.factorynetwork.world_host.no_mod_this_pack_offers_readings")
+                            : Msg.of("msg.factorynetwork.world_host.known",
+                                    String.join(", ", DeviceMeasures.names())));
         }
         dev.devpanda.factorynetwork.block.entity.ConnectorPart connector = connectorFor(device);
         if (connector == null) {
@@ -1318,10 +1321,11 @@ public final class WorldHost implements Interpreter.Host {
     public void setRedstone(String device, int strength) {
         var connector = connectorFor(device);
         if (connector == null) {
-            throw new ScriptError("Der Connector " + device + " ist nicht erreichbar.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.connector_cannot_reached", device));
         }
         if (strength < 0 || strength > 15) {
-            throw new ScriptError("Redstone geht von 0 bis 15, nicht " + strength + ".");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.redstone_goes_from_0_15_not",
+                    strength));
         }
         connector.setEmittedRedstone(strength);
     }
@@ -1384,16 +1388,18 @@ public final class WorldHost implements Interpreter.Host {
     private Value.Device memberFor(Value.Group group) {
         DeviceGroup resolved = groups.get(group.name());
         if (resolved == null || resolved.isEmpty()) {
-            throw new ScriptError("Die Gruppe " + group.name() + " hat kein Mitglied im Netz.",
-                    "Steht sie im Programm, und hängen ihre Geräte am Netz?");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.group_has_no_member_network",
+                    group.name()),
+                    Msg.of("msg.factorynetwork.world_host.program_its_devices_connected_network"));
         }
         for (String candidate : resolved.order(this::fillLevelOf, new java.util.Random())) {
             if (connectorFor(candidate) != null) {
                 return new Value.Device(candidate);
             }
         }
-        throw new ScriptError("Kein Gerät der Gruppe " + group.name() + " ist erreichbar.",
-                "Vielleicht ist gerade kein Chunk davon geladen.");
+        throw new ScriptError(Msg.of("msg.factorynetwork.world_host.no_device_group_can_reached",
+                group.name()),
+                Msg.of("msg.factorynetwork.world_host.perhaps_none_its_chunks_loaded_right"));
     }
 
     /** How full a device is — for distribution to the emptiest. */
@@ -1445,14 +1451,13 @@ public final class WorldHost implements Interpreter.Host {
                 graph.connector(name);
         if (position.isEmpty()) {
             if (graph.isAmbiguous(name)) {
-                throw new ScriptError("Der Name " + name + " ist "
-                        + graph.positionsOf(name).size() + "-mal vergeben.",
-                        "Solange zwei Connectoren gleich heißen, lässt sich keiner "
-                                + "von beiden ansprechen. Benenne einen um.");
+                throw new ScriptError(Msg.of("msg.factorynetwork.world_host.name_used_times", name,
+                        graph.positionsOf(name).size()),
+                        Msg.of("msg.factorynetwork.world_host.while_two_connectors_have_same_name"));
             }
             String suggestion = suggestDevice(name);
-            throw new ScriptError("Unbekannter Connector " + name + ".",
-                    suggestion == null ? null : "Meintest du " + suggestion + "?");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.unknown_connector", name),
+                    suggestion == null ? null : Msg.of("msg.factorynetwork.interpreter.did_you_mean", suggestion));
         }
         return position.get();
     }
@@ -1470,30 +1475,32 @@ public final class WorldHost implements Interpreter.Host {
         if (value instanceof Value.DeviceSlots view) {
             dev.devpanda.factorynetwork.block.entity.ConnectorPart connector = connectorFor(view.device());
             if (connector == null) {
-                throw new ScriptError("Der Connector " + view.device()
-                        + " ist nicht erreichbar.",
-                        "Vielleicht ist sein Chunk gerade nicht geladen.");
+                throw new ScriptError(Msg.of("msg.factorynetwork.world_host.connector_cannot_reached",
+                        view.device()),
+                        Msg.of("msg.factorynetwork.world_host.perhaps_its_chunk_not_loaded_right"));
             }
             IItemHandler all = connector.machineInventoryAll();
             if (all == null) {
-                throw new ScriptError("An " + view.device()
-                        + " hängt keine Maschine mit Inventar.");
+                throw new ScriptError(Msg.of("msg.factorynetwork.world_host.no_machine_with_inventory_attached",
+                        view.device()));
             }
             return NotifyingHandlers.items(SlotView.of(all, view.slots()),
                     noticeFor(view.device()));
         }
         if (!(value instanceof Value.Device device)) {
-            throw new ScriptError("Hier wird ein Gerät erwartet, gefunden wurde "
-                    + value.describe() + ".");
+            throw new ScriptError(Msg.of("msg.factorynetwork.parser.device_expected_here_but_found",
+                    value.describe()));
         }
         var connector = connectorFor(device.name());
         if (connector == null) {
-            throw new ScriptError("Der Connector " + device.name() + " ist nicht erreichbar.",
-                    "Vielleicht ist sein Chunk gerade nicht geladen.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.connector_cannot_reached",
+                    device.name()),
+                    Msg.of("msg.factorynetwork.world_host.perhaps_its_chunk_not_loaded_right"));
         }
         IItemHandler handler = connector.machineInventory();
         if (handler == null) {
-            throw new ScriptError("An " + device.name() + " hängt keine Maschine mit Inventar.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.no_machine_with_inventory_attached",
+                    device.name()));
         }
         return NotifyingHandlers.items(handler, noticeFor(device.name()));
     }
@@ -1549,7 +1556,8 @@ public final class WorldHost implements Interpreter.Host {
             if (parsed == null) {
                 parsed = dev.devpanda.factorynetwork.lang.Selectors.parse(request.selector());
                 if (parsed == null) {
-                    throw new ScriptError("Das ist keine Auswahl: " + request.selector() + ".");
+                    throw new ScriptError(Msg.of("msg.factorynetwork.world_host.this_not_selection",
+                            request.selector()));
                 }
                 selectorCache.put(request.selector(), parsed);
             }
@@ -1610,8 +1618,9 @@ public final class WorldHost implements Interpreter.Host {
         }
         List<Item> items = ItemSelection.resolve(parsed);
         if (items.isEmpty()) {
-            throw new ScriptError("Die Auswahl " + written + " trifft nichts.",
-                    "Gibt es den Gegenstand oder den Tag in diesem Pack?");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.selection_matches_nothing",
+                    written),
+                    Msg.of("msg.factorynetwork.world_host.does_item_or_tag_exist_this"));
         }
         return items;
     }
@@ -1624,11 +1633,11 @@ public final class WorldHost implements Interpreter.Host {
         // show what a pattern resolves to. What remains here are the
         // messages: here a program is running, there a cursor is hovering.
         if (written.indexOf(':') < 0) {
-            throw new ScriptError("Das ist keine Auswahl: " + written + ".");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.this_not_selection", written));
         }
         Expr.Selector parsed = dev.devpanda.factorynetwork.lang.Selectors.parse(written);
         if (parsed == null) {
-            throw new ScriptError("Unbekannte Art in " + written + ".");
+            throw new ScriptError(Msg.of("msg.factorynetwork.world_host.unknown_kind", written));
         }
         // This path resolves items. A kind that is neither item nor fluid has
         // no business here; if its mod is missing, that is the better message.
@@ -1637,8 +1646,8 @@ public final class WorldHost implements Interpreter.Host {
             ResourceKind.Problem missing = kind.unavailable();
             throw missing != null
                     ? new ScriptError(missing.message(), missing.hint())
-                    : new ScriptError("An dieser Stelle sind Gegenstände gemeint, nicht "
-                            + kind.plural() + ".");
+                    : new ScriptError(Msg.of("msg.factorynetwork.world_host.items_meant_here_not",
+                            kind.plural()));
         }
         return parsed;
     }

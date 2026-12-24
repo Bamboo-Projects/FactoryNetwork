@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.client.ClientNetworkState;
 import dev.devpanda.factorynetwork.lang.DeviceProfile;
 import dev.devpanda.factorynetwork.lang.Side;
@@ -83,9 +84,10 @@ public final class Completions {
      * it along by itself.
      */
     private static Entry callable(Signatures.Member member, Entry.Kind kind) {
-        boolean call = member.shape().contains("(");
+        String form = Texts.show(member.shape());
+        boolean call = form.contains("(");
         return new Entry(member.name(), call ? member.name() + "()" : member.name(),
-                kind, member.shape());
+                kind, form);
     }
 
     /**
@@ -124,7 +126,7 @@ public final class Completions {
         // Inside on event[…]: the connectors and groups a block can listen to.
         if (indentOf(line) == 0 && upToCursor.matches("on\\s+\\w+\\[[^\\]]*")) {
             addConnectors(entries, prefix);
-            addDeclaredNames(entries, prefix, lines, "group", "Gruppe");
+            addDeclaredNames(entries, prefix, lines, "group", Texts.of("msg.factorynetwork.completions.group"));
             return limit(entries);
         }
 
@@ -473,7 +475,7 @@ public final class Completions {
                 }
                 Signatures.Signature shape = Signatures.find(null, word);
                 String detail = shape == null ? ""
-                        : shape.shape().substring(word.length()).trim();
+                        : Texts.show(shape.shape()).substring(word.length()).trim();
                 entries.add(new Entry(word, word, Entry.Kind.KEYWORD, detail));
             }
             return entries;
@@ -484,7 +486,7 @@ public final class Completions {
         if (!shapes.isEmpty()) {
             for (Signatures.Signature signature : shapes) {
                 if (matches(signature.keyword(), prefix)) {
-                    String detail = signature.shape()
+                    String detail = Texts.show(signature.shape())
                             .substring(signature.keyword().length()).trim();
                     entries.add(new Entry(signature.keyword(), signature.keyword(),
                             Entry.Kind.KEYWORD, detail));
@@ -638,7 +640,7 @@ public final class Completions {
      * use at all". Which side exactly, hovering shows.
      */
     public static String abilities(DeviceProfile profile) {
-        return profile.abilities();
+        return Texts.show(profile.abilities());
     }
 
     /**

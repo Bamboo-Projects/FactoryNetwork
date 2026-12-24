@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.network.packet;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.FactoryNetwork;
 import dev.devpanda.factorynetwork.block.entity.ControllerBlockEntity;
 import dev.devpanda.factorynetwork.block.entity.DeviceScan;
@@ -61,7 +62,7 @@ public record DeviceSnapshotPacket(String connector, DeviceProfileCodec.Flat pro
                 StreamCodec.composite(
                         ByteBufCodecs.VAR_INT, Levels::energy,
                         ByteBufCodecs.VAR_INT, Levels::energyCapacity,
-                        ByteBufCodecs.stringUtf8(128).apply(ByteBufCodecs.list(32)),
+                        ByteBufCodecs.stringUtf8(2048).apply(ByteBufCodecs.list(32)),
                         Levels::tanks,
                         Levels::new);
     }
@@ -86,7 +87,7 @@ public record DeviceSnapshotPacket(String connector, DeviceProfileCodec.Flat pro
                         ByteBufCodecs.VAR_INT, SlotProbe::slot,
                         ByteBufCodecs.BOOL, SlotProbe::takes,
                         ByteBufCodecs.BOOL, SlotProbe::gives,
-                        ByteBufCodecs.stringUtf8(128).apply(ByteBufCodecs.list(24)),
+                        ByteBufCodecs.stringUtf8(1024).apply(ByteBufCodecs.list(24)),
                         SlotProbe::accepts,
                         SlotProbe::new);
     }
@@ -188,7 +189,7 @@ public record DeviceSnapshotPacket(String connector, DeviceProfileCodec.Flat pro
                     + inside.getAmount() + " / " + capacity + " mB");
         }
         if (lines.isEmpty() && tanks.getTanks() > 0) {
-            lines.add("leer");
+            lines.add(Msg.of("msg.factorynetwork.device_snapshot_packet.empty"));
         }
         lines.addAll(tankProbe(tanks, draft));
         return lines;
@@ -232,7 +233,8 @@ public record DeviceSnapshotPacket(String connector, DeviceProfileCodec.Flat pro
                 }
             }
             if (!accepts.isEmpty()) {
-                lines.add("Behälter " + tank + " nimmt: " + String.join(", ", accepts));
+                lines.add(Msg.of("msg.factorynetwork.device_snapshot_packet.tank_accepts", tank,
+                        String.join(", ", accepts)));
             }
         }
         return lines;

@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.network.packet.DeployResultPacket;
 
 /**
@@ -19,7 +20,7 @@ public final class ClientDeployState {
 
     public static void accept(DeployResultPacket packet) {
         accepted = packet.accepted();
-        message = packet.message();
+        message = Texts.show(packet.message());
     }
 
     /** Forgets the message — at the first keystroke after the deploy. */

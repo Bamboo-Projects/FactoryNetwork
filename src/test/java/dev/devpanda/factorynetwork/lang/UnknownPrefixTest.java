@@ -45,7 +45,7 @@ class UnknownPrefixTest {
 
         assertEquals(1, errors.size(),
                 () -> "erwartet war eine Meldung, gekommen sind: " + errors);
-        assertTrue(errors.get(0).message().contains("chemiacl"),
+        assertTrue(German.of(errors.get(0).message()).contains("chemiacl"),
                 () -> "sie muss das Wort nennen: " + errors.get(0));
     }
 
@@ -57,7 +57,7 @@ class UnknownPrefixTest {
                     move 5 chemiacl:hydrogen from lager to tank
                 }""");
 
-        String whole = errors.get(0).message() + " " + errors.get(0).hint();
+        String whole = German.of(errors.get(0).message()) + " " + German.of(errors.get(0).hint());
         assertTrue(whole.contains("chemical"),
                 () -> "der Hinweis soll auf chemical zeigen: " + whole);
     }
@@ -75,7 +75,7 @@ class UnknownPrefixTest {
                 }""").get(0);
 
         assertTrue(error.fix() != null, () -> "ohne Vorschlag: " + error);
-        assertEquals("chemical", error.fix().text());
+        assertEquals("chemical", German.of(error.fix().text()));
 
         // The whole selection is underlined, only the word before is
         // replaced: what comes after the colon was right, after all.
@@ -118,7 +118,7 @@ class UnknownPrefixTest {
 
         assertEquals(1, errors.size(),
                 () -> "erwartet war eine Meldung, gekommen sind: " + errors);
-        String whole = errors.get(0).message() + " " + errors.get(0).hint();
+        String whole = German.of(errors.get(0).message()) + " " + German.of(errors.get(0).hint());
         assertTrue(whole.contains("pressure"), () -> "das Wort muss dastehen: " + whole);
         assertTrue(whole.contains("item") && whole.contains("fluid"),
                 () -> "und was es hier gibt: " + whole);
@@ -136,7 +136,7 @@ class UnknownPrefixTest {
 
         assertEquals(1, errors.size(),
                 () -> "erwartet war eine Meldung, gekommen sind: " + errors);
-        assertTrue(errors.get(0).message().contains("fluidd"),
+        assertTrue(German.of(errors.get(0).message()).contains("fluidd"),
                 () -> "sie muss das Wort nennen: " + errors.get(0));
     }
 
@@ -161,10 +161,10 @@ class UnknownPrefixTest {
                 {"filter", "der Vorlage", null},
                 {"fn", "der Funktion", null}}) {
             List<Diagnostic> errors = errorsIn(fall[0]);
-            assertTrue(errors.stream().anyMatch(d -> d.message().contains(fall[1])),
+            assertTrue(errors.stream().anyMatch(d -> German.of(d.message()).contains(fall[1])),
                     () -> fall[0] + " soll " + fall[1] + " nennen: " + errors);
             if (fall[2] != null) {
-                assertTrue(errors.stream().noneMatch(d -> d.message().contains(fall[2])),
+                assertTrue(errors.stream().noneMatch(d -> German.of(d.message()).contains(fall[2])),
                         () -> fall[0] + " darf nicht mehr " + fall[2] + " sagen: " + errors);
             }
         }

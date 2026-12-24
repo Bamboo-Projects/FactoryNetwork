@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.lang.German;
+import org.junit.jupiter.api.BeforeAll;
 import dev.devpanda.factorynetwork.client.screen.Completions;
 import dev.devpanda.factorynetwork.lang.DeviceProfile;
 import dev.devpanda.factorynetwork.lang.Side;
@@ -18,6 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * its language file. What is checked is the part behind it.
  */
 class CompletionsDetailTest {
+
+    @BeforeAll
+    static void speakGerman() {
+        German.speak();
+    }
 
     @Test
     @DisplayName("A device names what it can do")

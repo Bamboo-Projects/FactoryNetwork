@@ -81,7 +81,7 @@ public record AnalyserDataPacket(List<AnalyserData.Node> nodes, List<AnalyserDat
     private static final StreamCodec<RegistryFriendlyByteBuf, AnalyserData.Floating> FLOATING =
             StreamCodec.composite(
                     BlockPos.STREAM_CODEC, AnalyserData.Floating::pos,
-                    ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(
+                    ByteBufCodecs.stringUtf8(2048).apply(ByteBufCodecs.list(
                             dev.devpanda.factorynetwork.analyser.AnalyserScan.FLOATING_LINES)),
                     AnalyserData.Floating::lines,
                     AnalyserData.Floating::new);

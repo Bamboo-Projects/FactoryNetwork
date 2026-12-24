@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime.flow;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.platform.Nbt;
 import dev.devpanda.factorynetwork.lang.ast.Block;
 import dev.devpanda.factorynetwork.runtime.ScriptError;
@@ -212,8 +213,8 @@ public final class FlowCodec {
         int id = Nbt.getInt(tag, KEY_BLOCK);
         Block block = blocks.block(id);
         if (block == null) {
-            throw new ScriptError("Der Ablauf stand in einem Block, den es nicht mehr gibt.",
-                    "Das Programm hat sich stärker geändert, als sich nachvollziehen lässt.");
+            throw new ScriptError(Msg.of("msg.factorynetwork.flow_codec.flow_was_block_that_no_longer"),
+                    Msg.of("msg.factorynetwork.flow_codec.program_changed_more_than_can_followed"));
         }
         Frame frame = new Frame(block, Nbt.getBoolean(tag, KEY_LOOP));
         // The counter may point past the end — then the first thing the flow

@@ -387,7 +387,7 @@ public final class FactoryNetworkGameTests {
             entity.callFunction("test", List.of());
             helper.fail("Der unbekannte Connector hätte auffallen müssen");
         } catch (ScriptError error) {
-            helper.assertTrue(error.hint() != null && error.hint().contains("quarry_output"),
+            helper.assertTrue(error.hint() != null && German.of(error.hint()).contains("quarry_output"),
                     "Der Vorschlag fehlt: " + error);
             helper.succeed();
         }
@@ -967,7 +967,7 @@ public final class FactoryNetworkGameTests {
                 "Wert unter der Maus");
         helper.assertValueEqual(entity.evaluateReading("zaehler + 1"), "42", "globaler Wert");
         String refused = entity.evaluateReading("kiste_1.redstone(15)");
-        helper.assertTrue(refused.contains("ändern"), "redstone(15) wurde nicht abgelehnt: " + refused);
+        helper.assertTrue(German.of(refused).contains("ändern"), "redstone(15) wurde nicht abgelehnt: " + refused);
         helper.assertTrue(helper.getLevel().getBestNeighborSignal(helper.absolutePos(controller.east(2).above()))
                 < 15, "der Hover hat Redstone gesetzt");
         helper.succeed();
@@ -1218,7 +1218,7 @@ public final class FactoryNetworkGameTests {
                 // An empty surface would leave open whether the network is up
                 // or the name is wrong. The display says so itself.
                 helper.assertTrue(entity.lines().stream()
-                                .anyMatch(line -> line.contains("gibt_es_nicht")),
+                                .anyMatch(line -> German.of(line).contains("gibt_es_nicht")),
                         "Das Display muss den fehlenden Namen nennen");
                 helper.succeed();
             }
@@ -1272,7 +1272,7 @@ public final class FactoryNetworkGameTests {
             entity.callFunction("zuviel", java.util.List.of());
             helper.fail("Neunundneunzig hätte auffallen müssen");
         } catch (dev.devpanda.factorynetwork.runtime.ScriptError error) {
-            helper.assertTrue(error.getMessage().contains("0 bis 15"),
+            helper.assertTrue(German.of(error.getMessage()).contains("0 bis 15"),
                     "Die Meldung muss den Bereich nennen: " + error.getMessage());
             helper.succeed();
         }
@@ -1734,7 +1734,7 @@ public final class FactoryNetworkGameTests {
         // Without an arm upgrade the connector only reaches into inventories.
         var ohne = entity.startFlow("abbauen", java.util.List.of());
         helper.assertValueEqual(ohne.status().name(), "FAILED", "ohne Upgrade kein Abbau");
-        helper.assertTrue(ohne.detail().contains("Arbeits-Upgrade"), "und es sagt, warum: " + ohne.detail());
+        helper.assertTrue(German.of(ohne.detail()).contains("Arbeits-Upgrade"), "und es sagt, warum: " + ohne.detail());
         helper.assertTrue(helper.getBlockState(vorne).is(Blocks.DIRT), "die Erde steht noch");
 
         var part = dev.devpanda.factorynetwork.block.entity.Connectors.at(helper.getLevel(),
@@ -3744,7 +3744,7 @@ public final class FactoryNetworkGameTests {
         // one that does not begin at all.
         helper.assertValueEqual(flow.status().name(), "FAILED",
                 "Eine unvollständige Anlage nimmt keine Aufrufe an");
-        helper.assertTrue(flow.detail().contains("ausgang"),
+        helper.assertTrue(German.of(flow.detail()).contains("ausgang"),
                 "Und sagt, was fehlt: " + flow.detail());
         helper.assertValueEqual(plantChest(helper, controller, 2).getItem(0).getCount(), 10,
                 "Nichts wurde bewegt");
@@ -4340,7 +4340,7 @@ public final class FactoryNetworkGameTests {
 
         helper.assertValueEqual(entity.plants().size(), 2, "Beide Anlagen erscheinen");
         // The order comes from a set and is not guaranteed.
-        helper.assertTrue(entity.plants().stream().anyMatch(plant -> plant.contains("fehlt")),
+        helper.assertTrue(entity.plants().stream().anyMatch(plant -> German.of(plant).contains("fehlt")),
                 "Die unvollständige Anlage sagt es: " + entity.plants());
         helper.assertValueEqual(entity.fluidLines().get(0), "water: 1500 mB",
                 "Der Flüssigkeitsbestand");
@@ -4429,7 +4429,7 @@ public final class FactoryNetworkGameTests {
                         new dev.devpanda.factorynetwork.block.entity.DisplayLine.Cell(
                                 Items.STONE, 7L)),
                 "Das Raster");
-        helper.assertTrue(grid.text().contains("3 Arten"),
+        helper.assertTrue(German.of(grid.text()).contains("3 Arten"),
                 "Ohne Raster sagt die Zeile, wie viele es sind: " + grid.text());
         helper.assertTrue(shown.get(9).text().contains("darunter"),
                 "Was nach dem Raster steht, bleibt: " + shown.get(9).text());
@@ -4456,7 +4456,7 @@ public final class FactoryNetworkGameTests {
 
         var shown = entity.displayPanels().get(0).shown();
         helper.assertValueEqual(shown.size(), 2, "Zwei Zeilen: " + shown);
-        helper.assertTrue(!shown.get(0).isGrid() && shown.get(0).text().contains("leer"),
+        helper.assertTrue(!shown.get(0).isGrid() && German.of(shown.get(0).text()).contains("leer"),
                 "Ein leeres Lager sagt es: " + shown.get(0).text());
         helper.assertTrue(!shown.get(1).isGrid() && shown.get(1).text().contains("42"),
                 "Keine Liste: die Zeile zeigt den Wert wie text: " + shown.get(1).text());
@@ -5193,7 +5193,7 @@ public final class FactoryNetworkGameTests {
             dev.devpanda.factorynetwork.runtime.FilterTemplates.items(template);
             helper.fail("Eine Vorlage, die nichts trifft, muss sich melden");
         } catch (ScriptError expected) {
-            helper.assertTrue(expected.getMessage().contains("leer"),
+            helper.assertTrue(German.of(expected.getMessage()).contains("leer"),
                     "Die Meldung muss die Vorlage beim Namen nennen: "
                             + expected.getMessage());
         }
@@ -5523,7 +5523,7 @@ public final class FactoryNetworkGameTests {
                 .thenIdle(60)
                 .thenExecute(() -> {
                     var hinweise = entity.log().stream()
-                            .filter(eintrag -> eintrag.text().contains("maintain ohne filter"))
+                            .filter(eintrag -> German.of(eintrag.text()).contains("maintain ohne filter"))
                             .toList();
                     helper.assertValueEqual(hinweise.size(), 1,
                             "Ein Worker läuft zwanzigmal je Sekunde — der Hinweis gehört einmal ins "
@@ -6746,7 +6746,7 @@ public final class FactoryNetworkGameTests {
                     log("hallo")
                 }"""), "ohne Server darf nichts übernommen werden");
         helper.assertTrue(entity.diagnostics().stream()
-                        .anyMatch(d -> d.message().contains("Serverschrank")),
+                        .anyMatch(d -> German.of(d.message()).contains("Serverschrank")),
                 "die Meldung muss den Schrank nennen: " + entity.diagnostics());
 
         // Rack in place, and the same program runs.
@@ -7081,7 +7081,7 @@ public final class FactoryNetworkGameTests {
         // "Arbeitsspeicher" and not just "Speicher": the cells in the drive
         // are also called that, and whoever read this message went off to
         // install cells.
-        helper.assertTrue(engine.failed().get(0).detail().contains("Arbeitsspeicher"),
+        helper.assertTrue(German.of(engine.failed().get(0).detail()).contains("Arbeitsspeicher"),
                 "und der Grund muss den richtigen Speicher nennen: "
                         + engine.failed().get(0).detail());
         helper.succeed();
@@ -7112,10 +7112,10 @@ public final class FactoryNetworkGameTests {
         String gross = "fn viel() {\n" + "    log \"x\"\n".repeat(70) + "}";
         helper.assertTrue(!entity.deploy(gross), "einundsiebzig passen nicht");
         helper.assertTrue(entity.diagnostics().stream()
-                        .anyMatch(d -> d.message().contains("zu groß")),
+                        .anyMatch(d -> German.of(d.message()).contains("zu groß")),
                 "die Meldung muss es sagen: " + entity.diagnostics());
         helper.assertTrue(entity.diagnostics().stream()
-                        .anyMatch(d -> d.message().contains("64")),
+                        .anyMatch(d -> German.of(d.message()).contains("64")),
                 "und die Grenze nennen: " + entity.diagnostics());
         // The old program keeps running — a rejected one replaces nothing.
         helper.assertValueEqual(entity.programSize(), vorher, "das kleine steht noch");
@@ -7168,7 +7168,7 @@ public final class FactoryNetworkGameTests {
         helper.assertFalse(entity.hasServer(), "der Serverschrank wurde entfernt");
         String noServer = "fn wartet() { }";
         helper.assertFalse(entity.deploy(noServer), "ohne Server keine Übernahme");
-        helper.assertTrue(entity.diagnostics().stream().anyMatch(d -> d.message().contains("Serverschrank")),
+        helper.assertTrue(entity.diagnostics().stream().anyMatch(d -> German.of(d.message()).contains("Serverschrank")),
                 "die fehlende Hardware muss angezeigt werden");
         assertRejectedDeployPersists(helper, position, entity, running, noServer);
         helper.succeed();
@@ -7196,7 +7196,7 @@ public final class FactoryNetworkGameTests {
                     "fremde gesperrte Datei darf weder ersetzt noch umbenannt noch gelöscht werden");
             helper.assertValueEqual(entity.project(), initial, "das laufende Projekt bleibt erhalten");
             helper.assertValueEqual(entity.draft(), locked, "auch der fremde Entwurf bleibt erhalten");
-            helper.assertTrue(entity.diagnostics().stream().anyMatch(d -> d.message().contains("Erster Autor")),
+            helper.assertTrue(entity.diagnostics().stream().anyMatch(d -> German.of(d.message()).contains("Erster Autor")),
                     "die Ablehnung nennt den Autor");
         }
 
@@ -7421,7 +7421,7 @@ public final class FactoryNetworkGameTests {
         helper.assertValueEqual(engine.queued(), 32, "mehr als das steht nicht an");
         helper.assertTrue(!engine.failed().isEmpty(),
                 "die abgewiesenen müssen unter den Fehlern stehen");
-        helper.assertTrue(engine.failed().get(0).detail().contains("stehen an"),
+        helper.assertTrue(German.of(engine.failed().get(0).detail()).contains("stehen an"),
                 "und der Grund muss die Warteschlange nennen: "
                         + engine.failed().get(0).detail());
         helper.succeed();
@@ -10514,7 +10514,7 @@ public final class FactoryNetworkGameTests {
         // Without a name: a line saying something nameless hangs there.
         helper.assertTrue(entity.displayPanels().stream()
                         .anyMatch(panel -> panel.lines().stream()
-                                .anyMatch(zeile -> zeile.contains("ohne Namen"))),
+                                .anyMatch(zeile -> German.of(zeile).contains("ohne Namen"))),
                 "die namenlose Tafel fehlt: " + entity.displayPanels());
 
         // Named, but without a program piece: with name and hint.
@@ -10534,7 +10534,7 @@ public final class FactoryNetworkGameTests {
         var eintrag = entity.displayPanels().stream()
                 .filter(entry -> entry.name().equals("wand")).findFirst().orElseThrow();
         helper.assertTrue(eintrag.lines().stream()
-                        .noneMatch(zeile -> zeile.contains("kennt kein display")),
+                        .noneMatch(zeile -> German.of(zeile).contains("kennt kein display")),
                 "der Hinweis muss weg sein: " + eintrag.lines());
         helper.succeed();
     }
@@ -10940,13 +10940,13 @@ public final class FactoryNetworkGameTests {
 
         helper.runAfterDelay(25, () -> {
             helper.assertTrue(panel.lines().stream()
-                            .anyMatch(zeile -> zeile.contains("ohne Namen")),
+                            .anyMatch(zeile -> German.of(zeile).contains("ohne Namen")),
                     "eine namenlose Tafel sagt es: " + panel.lines());
 
             panel.setDisplayName("test");
             helper.runAfterDelay(25, () -> {
                 helper.assertTrue(panel.lines().stream()
-                                .anyMatch(zeile -> zeile.contains("kein display")),
+                                .anyMatch(zeile -> German.of(zeile).contains("kein display")),
                         "und eine ohne Programmstück auch: " + panel.lines());
                 helper.succeed();
             });
@@ -11164,7 +11164,7 @@ public final class FactoryNetworkGameTests {
         }
         var profil = DeviceScan.of(verbunden);
 
-        helper.assertValueEqual(profil.abilities(), "Gegenstände",
+        helper.assertValueEqual(German.of(profil.abilities()), "Gegenstände",
                 "An einer Kiste hängen Gegenstände");
         helper.succeed();
     }
@@ -11685,7 +11685,7 @@ public final class FactoryNetworkGameTests {
             }
             var lines = shown.lines();
             helper.assertValueEqual(lines.size(), 1, "Eine Zeile: " + lines);
-            helper.assertTrue(lines.get(0).contains("leer"),
+            helper.assertTrue(German.of(lines.get(0)).contains("leer"),
                     "Der leere Bestand muss es sagen: " + lines.get(0));
             helper.succeed();
         });
@@ -11980,7 +11980,7 @@ public final class FactoryNetworkGameTests {
         var snapshot = DeviceSnapshotPacket.of(entity, "depot");
         helper.assertTrue(snapshot != null, "es kam keine Antwort");
         helper.assertTrue(snapshot.levels().tanks().stream()
-                        .anyMatch(line -> line.contains("nimmt")),
+                        .anyMatch(line -> German.of(line).contains("nimmt")),
                 "der Kessel muss sagen, dass er Wasser nimmt: "
                         + snapshot.levels().tanks());
         helper.succeed();
@@ -12022,7 +12022,7 @@ public final class FactoryNetworkGameTests {
                 dev.devpanda.factorynetwork.lang.Selectors.parse("item:*_ore"));
 
         helper.assertTrue(!summary.isEmpty(), "es kam keine Auskunft");
-        helper.assertTrue(summary.get(0).startsWith("trifft "),
+        helper.assertTrue(German.of(summary.get(0)).startsWith("trifft "),
                 "die erste Zeile nennt die Zahl: " + summary.get(0));
         helper.assertTrue(summary.size() > 1, "und dann die Namen: " + summary);
         helper.succeed();
@@ -12034,7 +12034,7 @@ public final class FactoryNetworkGameTests {
         var summary = dev.devpanda.factorynetwork.runtime.SelectionSummary.of(
                 dev.devpanda.factorynetwork.lang.Selectors.parse("item:iron_ore"));
 
-        helper.assertValueEqual(summary.get(0), "trifft 1 Art", "die Zahl");
+        helper.assertValueEqual(German.of(summary.get(0)), "trifft 1 Art", "die Zahl");
         helper.succeed();
     }
 
@@ -12075,7 +12075,7 @@ public final class FactoryNetworkGameTests {
         var summary = dev.devpanda.factorynetwork.runtime.SelectionSummary.of(
                 dev.devpanda.factorynetwork.lang.Selectors.parse("item:gibtsnicht"));
 
-        helper.assertValueEqual(summary.get(0), "trifft nichts", "die Auskunft");
+        helper.assertValueEqual(German.of(summary.get(0)), "trifft nichts", "die Auskunft");
         helper.succeed();
     }
 
@@ -12085,7 +12085,7 @@ public final class FactoryNetworkGameTests {
         var summary = dev.devpanda.factorynetwork.runtime.SelectionSummary.of(
                 dev.devpanda.factorynetwork.lang.Selectors.parse("fluid:water"));
 
-        helper.assertValueEqual(summary.get(0), "trifft 1 Art", "die Zahl");
+        helper.assertValueEqual(German.of(summary.get(0)), "trifft 1 Art", "die Zahl");
         helper.assertTrue(summary.size() > 1, "und der Name: " + summary);
         helper.succeed();
     }
@@ -12253,7 +12253,7 @@ public final class FactoryNetworkGameTests {
                     // build, and below them the logs nobody has.
                     var plan = jobs.get(0).plan();
                     helper.assertTrue(!plan.isEmpty(), "der Plan steht schon da: " + plan);
-                    helper.assertTrue(plan.get(plan.size() - 1).startsWith("fehlt:"),
+                    helper.assertTrue(German.of(plan.get(plan.size() - 1)).startsWith("fehlt:"),
                             "zuletzt, was fehlt: " + plan);
                     // Half a minute on the same reason is reported once, not twice.
                     var job = jobs.get(0);
@@ -12286,7 +12286,7 @@ public final class FactoryNetworkGameTests {
                     // Checked on the reason and not on the state: WAITING is
                     // there from creation, the sentence only after the first
                     // tick.
-                    helper.assertValueEqual(entity.craftingJobs().get(0).detail(),
+                    helper.assertValueEqual(German.of(entity.craftingJobs().get(0).detail()),
                             "kein Fabricator im Netz", "der Auftrag sagt, woran es liegt");
                 })
                 .thenSucceed();
@@ -12441,7 +12441,7 @@ public final class FactoryNetworkGameTests {
                     helper.assertValueEqual(lines.get(0).done(), 0, "noch nichts gebaut");
                     helper.assertTrue(!lines.get(0).target().isBlank(),
                             "der Name des Ziels fehlt");
-                    helper.assertValueEqual(lines.get(0).detail(),
+                    helper.assertValueEqual(German.of(lines.get(0).detail()),
                             "kein Fabricator im Netz", "und der Grund");
                 })
                 .thenSucceed();
@@ -12640,10 +12640,10 @@ public final class FactoryNetworkGameTests {
                             "der Auftrag muss warten: " + job.detail());
                     // In German it is called Wasser, in the test run without
                     // language files Water — both are checked, as with the furnace.
-                    helper.assertTrue(job.detail().toLowerCase().contains("wasser")
-                                    || job.detail().toLowerCase().contains("water"),
+                    helper.assertTrue(German.of(job.detail()).toLowerCase().contains("wasser")
+                                    || German.of(job.detail()).toLowerCase().contains("water"),
                             "und sagen, welche Sorte fehlt: " + job.detail());
-                    helper.assertTrue(job.detail().contains("1000"),
+                    helper.assertTrue(German.of(job.detail()).contains("1000"),
                             "und wie viel: " + job.detail());
                     helper.assertValueEqual(entity.storage().count(Items.IRON_ORE), 4L,
                             "und das Erz nicht angefasst haben");
@@ -12685,8 +12685,8 @@ public final class FactoryNetworkGameTests {
                     var job = entity.craftingJobs().get(0);
                     helper.assertValueEqual(job.status().name(), "WAITING",
                             "der Auftrag muss warten: " + job.detail());
-                    helper.assertTrue(job.detail().toLowerCase().contains("wasser")
-                                    || job.detail().toLowerCase().contains("water"),
+                    helper.assertTrue(German.of(job.detail()).toLowerCase().contains("wasser")
+                                    || German.of(job.detail()).toLowerCase().contains("water"),
                             "und sagen, woran es liegt: " + job.detail());
                     helper.assertValueEqual(entity.storage().count(Items.IRON_ORE), 4L,
                             "das Erz bleibt im Netz");
@@ -12711,7 +12711,7 @@ public final class FactoryNetworkGameTests {
                 }"""), "Eine Warnung hält das Programm nicht auf");
 
         helper.assertTrue(entity.diagnostics().stream().anyMatch(problem ->
-                        problem.message().contains("gibtsnicht")),
+                        German.of(problem.message()).contains("gibtsnicht")),
                 "Der unbekannte Gerätename muss auffallen: " + entity.diagnostics());
         helper.succeed();
     }
@@ -12732,8 +12732,8 @@ public final class FactoryNetworkGameTests {
                 .thenExecute(() -> {
                     var job = entity.craftingJobs().get(0);
                     helper.assertValueEqual(job.status().name(), "WAITING", "er wartet");
-                    helper.assertTrue(job.detail().toLowerCase().contains("ofen")
-                                    || job.detail().toLowerCase().contains("furnace"),
+                    helper.assertTrue(German.of(job.detail()).toLowerCase().contains("ofen")
+                                    || German.of(job.detail()).toLowerCase().contains("furnace"),
                             "und sagt, welche Maschine fehlt: " + job.detail());
                 })
                 .thenSucceed();
@@ -12946,7 +12946,7 @@ public final class FactoryNetworkGameTests {
                     var state = entity.runtime().states().get("nachschub");
                     helper.assertValueEqual(state.status.name(), "HALTED",
                             "der Worker muss anhalten");
-                    helper.assertTrue(state.detail.contains("storage"),
+                    helper.assertTrue(German.of(state.detail).contains("storage"),
                             "und auf storage zeigen: " + state.detail);
                     helper.assertTrue(entity.craftingJobs().isEmpty(), "und nichts bestellen");
                 })
@@ -12974,7 +12974,7 @@ public final class FactoryNetworkGameTests {
                     var state = entity.runtime().states().get("nachschub");
                     helper.assertValueEqual(state.status.name(), "HALTED",
                             "der Worker muss anhalten");
-                    helper.assertTrue(state.detail.contains("maintain"),
+                    helper.assertTrue(German.of(state.detail).contains("maintain"),
                             "und maintain nennen: " + state.detail);
                 })
                 .thenSucceed();
@@ -13001,7 +13001,7 @@ public final class FactoryNetworkGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(entity.craftingJobs().isEmpty(), "kein Auftrag");
                     var state = entity.runtime().states().get("nachschub");
-                    helper.assertTrue(state.detail.contains("kein Rezept"),
+                    helper.assertTrue(German.of(state.detail).contains("kein Rezept"),
                             "der Grund fehlt: " + state.detail);
                 })
                 .thenSucceed();
@@ -13043,7 +13043,7 @@ public final class FactoryNetworkGameTests {
                     var inMain = status.diagnostics().get("main.mf");
                     helper.assertTrue(inMain != null && !inMain.isEmpty(),
                             "Die Warnung fehlt: " + status.diagnostics());
-                    helper.assertTrue(inMain.get(0).message().contains("kist"),
+                    helper.assertTrue(German.of(inMain.get(0).message()).contains("kist"),
                             "und nennt nicht, worum es geht: " + inMain.get(0).message());
                     helper.assertTrue(inMain.get(0).line() > 0,
                             "ohne Zeile kann kein Editor sie anzeigen");
@@ -14292,7 +14292,7 @@ public final class FactoryNetworkGameTests {
                     dev.devpanda.factorynetwork.runtime.ResourceKinds.ITEM);
         } catch (IllegalStateException error) {
             gemeldet = true;
-            helper.assertTrue(error.getMessage().contains("Laden"),
+            helper.assertTrue(German.of(error.getMessage()).contains("Laden"),
                     "Die Meldung soll sagen, wann angemeldet wird: " + error.getMessage());
         }
         helper.assertTrue(gemeldet,

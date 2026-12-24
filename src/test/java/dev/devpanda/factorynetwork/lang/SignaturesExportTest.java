@@ -63,13 +63,13 @@ class SignaturesExportTest {
             for (Signatures.Signature signature : Signatures.forBlock(block)) {
                 JsonObject entry = new JsonObject();
                 entry.addProperty("keyword", signature.keyword());
-                entry.addProperty("shape", signature.shape());
-                entry.addProperty("help", signature.help());
+                entry.addProperty("shape", German.of(signature.shape()));
+                entry.addProperty("help", German.of(signature.help()));
                 JsonArray slots = new JsonArray();
                 for (Signatures.Slot slot : signature.slots()) {
                     JsonObject one = new JsonObject();
                     one.addProperty("kind", slot.kind().name());
-                    one.addProperty("label", slot.label());
+                    one.addProperty("label", German.of(slot.label()));
                     one.addProperty("optional", slot.optional());
                     slots.add(one);
                 }
@@ -91,8 +91,8 @@ class SignaturesExportTest {
         for (Signatures.Member member : Signatures.MEMBERS) {
             JsonObject entry = new JsonObject();
             entry.addProperty("name", member.name());
-            entry.addProperty("shape", member.shape());
-            entry.addProperty("help", member.help());
+            entry.addProperty("shape", German.of(member.shape()));
+            entry.addProperty("help", German.of(member.help()));
             members.add(entry);
         }
         root.add("members", members);
@@ -104,8 +104,8 @@ class SignaturesExportTest {
         for (Signatures.Member member : Signatures.LIST_MEMBERS) {
             JsonObject entry = new JsonObject();
             entry.addProperty("name", member.name());
-            entry.addProperty("shape", member.shape());
-            entry.addProperty("help", member.help());
+            entry.addProperty("shape", German.of(member.shape()));
+            entry.addProperty("help", German.of(member.help()));
             listMembers.add(entry);
         }
         root.add("listMembers", listMembers);
@@ -116,8 +116,8 @@ class SignaturesExportTest {
         for (Signatures.Member member : Signatures.NETWORK_MEMBERS) {
             JsonObject entry = new JsonObject();
             entry.addProperty("name", member.name());
-            entry.addProperty("shape", member.shape());
-            entry.addProperty("help", member.help());
+            entry.addProperty("shape", German.of(member.shape()));
+            entry.addProperty("help", German.of(member.help()));
             networkMembers.add(entry);
         }
         root.add("networkMembers", networkMembers);
@@ -126,8 +126,8 @@ class SignaturesExportTest {
         for (Signatures.Member member : Signatures.ENTRY_MEMBERS) {
             JsonObject entry = new JsonObject();
             entry.addProperty("name", member.name());
-            entry.addProperty("shape", member.shape());
-            entry.addProperty("help", member.help());
+            entry.addProperty("shape", German.of(member.shape()));
+            entry.addProperty("help", German.of(member.help()));
             entryMembers.add(entry);
         }
         root.add("entryMembers", entryMembers);
@@ -142,8 +142,8 @@ class SignaturesExportTest {
         for (Signatures.Member function : Signatures.FREE_FUNCTIONS) {
             JsonObject entry = new JsonObject();
             entry.addProperty("name", function.name());
-            entry.addProperty("shape", function.shape());
-            entry.addProperty("help", function.help());
+            entry.addProperty("shape", German.of(function.shape()));
+            entry.addProperty("help", German.of(function.help()));
             freeFunctions.add(entry);
         }
         root.add("freeFunctions", freeFunctions);
@@ -165,13 +165,13 @@ class SignaturesExportTest {
         for (Signatures.Signature signature : Signatures.TOP_LEVEL) {
             JsonObject entry = new JsonObject();
             entry.addProperty("keyword", signature.keyword());
-            entry.addProperty("shape", signature.shape());
-            entry.addProperty("help", signature.help());
+            entry.addProperty("shape", German.of(signature.shape()));
+            entry.addProperty("help", German.of(signature.help()));
             JsonArray slots = new JsonArray();
             for (Signatures.Slot slot : signature.slots()) {
                 JsonObject one = new JsonObject();
                 one.addProperty("kind", slot.kind().name());
-                one.addProperty("label", slot.label());
+                one.addProperty("label", German.of(slot.label()));
                 one.addProperty("optional", slot.optional());
                 slots.add(one);
             }

@@ -28,7 +28,7 @@ class GlobalCheckTest {
         List<Diagnostic> problems = check("global x = storage.count(item:stone)");
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("festen Wert")),
+                        German.of(problem.message()).contains("festen Wert")),
                 () -> "die Meldung fehlt: " + problems);
     }
 
@@ -40,7 +40,7 @@ class GlobalCheckTest {
                 global modus = "nacht\"""");
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("modus")),
+                        German.of(problem.message()).contains("modus")),
                 () -> "die Meldung fehlt: " + problems);
     }
 
@@ -55,7 +55,7 @@ class GlobalCheckTest {
                 }""");
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("modus")),
+                        German.of(problem.message()).contains("modus")),
                 () -> "die Meldung fehlt: " + problems);
     }
 
@@ -74,7 +74,7 @@ class GlobalCheckTest {
                 }""");
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("vorrat")),
+                        German.of(problem.message()).contains("vorrat")),
                 () -> "die Meldung fehlt: " + problems);
     }
 
@@ -138,7 +138,7 @@ class GlobalCheckTest {
                 }""");
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.message().contains("modus")),
+                        German.of(problem.message()).contains("modus")),
                 () -> "das let galt nur im if — hier ist wieder der globale Wert gemeint: "
                         + problems);
     }
@@ -180,7 +180,7 @@ class GlobalCheckTest {
                 }""");
 
         assertTrue(problems.stream().anyMatch(problem ->
-                        problem.isError() && problem.message().contains("Festwert")),
+                        problem.isError() && German.of(problem.message()).contains("Festwert")),
                 () -> "der Versuch muss gemeldet werden: " + problems);
     }
 

@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.compat.thaumaturge;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
 import dev.devpanda.factorynetwork.network.MachineAccess;
 import dev.devpanda.factorynetwork.network.ResourceStore;
@@ -56,7 +57,7 @@ public final class Essentia implements ResourceKind {
 
     @Override
     public String plural() {
-        return "Essenz";
+        return Msg.of("msg.factorynetwork.essentia.essentia");
     }
 
     @Override
@@ -160,9 +161,8 @@ public final class Essentia implements ResourceKind {
         if (FnThaumaturge.installed()) {
             return null;
         }
-        return new Problem("essentia: spricht die Essenz von Thaumaturge an, "
-                + "und die Mod ist in diesem Pack nicht installiert.",
-                "Ohne Thaumaturge gibt es keine Essenz zu bewegen.");
+        return new Problem(Msg.of("msg.factorynetwork.essentia.essentia_addresses_essentia_thaumaturge_that_mod"),
+                Msg.of("msg.factorynetwork.essentia.without_thaumaturge_there_no_essentia_move"));
     }
 
     @Override
@@ -172,8 +172,9 @@ public final class Essentia implements ResourceKind {
             return missing;
         }
         return new Problem(written == null
-                ? "Die Auswahl trifft keinen Aspekt."
-                : "Die Auswahl " + written + " trifft keinen Aspekt.",
-                "Aspekte heißen wie in Thaumaturge, zum Beispiel essentia:ignis oder essentia:aqua.");
+                ? Msg.of("msg.factorynetwork.essentia.selection_matches_no_aspect")
+                : Msg.of("msg.factorynetwork.essentia.selection_matches_no_aspect_2",
+                        written),
+                Msg.of("msg.factorynetwork.essentia.aspects_named_as_thaumaturge_for_example"));
     }
 }

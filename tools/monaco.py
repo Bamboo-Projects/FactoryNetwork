@@ -116,7 +116,7 @@ def main():
     listing = os.path.join(os.path.dirname(TARGET), "files.txt")
     with io.open(listing, "w", encoding="utf-8", newline="\n") as out:
         out.write(f"# monaco-editor {VERSION} / factorynetwork-ide 2026-09-06\n")
-        for app_file in ("index.html", "demo.html", "app.js", "editor-state.js", "ide.css", "worker-source.js"):
+        for app_file in ("index.html", "demo.html", "app.js", "editor-state.js", "i18n.js", "ide.css", "worker-source.js"):
             out.write(f"{app_file}\n")
         for relative in copied:
             out.write(f"vs/{relative}\n")

@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
 
 import java.util.List;
@@ -116,8 +117,8 @@ public interface Kind {
      * @param written the selection as the program wrote it, or {@code null}
      */
     default Problem noMatch(String written) {
-        return new Problem("Die Auswahl trifft kein " + prefix() + ".",
-                "Gibt es das in diesem Pack?");
+        return new Problem(Msg.of("msg.factorynetwork.kind.selection_matches_no", prefix()),
+                Msg.of("msg.factorynetwork.kind.does_exist_this_pack"));
     }
 
     /** The unit amounts of this kind are counted in, as shown after a number; empty for pieces. */

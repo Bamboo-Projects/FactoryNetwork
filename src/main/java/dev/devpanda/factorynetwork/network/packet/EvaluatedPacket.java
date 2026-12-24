@@ -17,7 +17,7 @@ public record EvaluatedPacket(String expression, String value) implements Custom
     public static final StreamCodec<RegistryFriendlyByteBuf, EvaluatedPacket> STREAM_CODEC =
             StreamCodec.composite(
                     ByteBufCodecs.stringUtf8(512), EvaluatedPacket::expression,
-                    ByteBufCodecs.stringUtf8(2048), EvaluatedPacket::value,
+                    ByteBufCodecs.stringUtf8(8192), EvaluatedPacket::value,
                     EvaluatedPacket::new);
 
     @Override

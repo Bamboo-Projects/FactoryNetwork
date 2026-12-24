@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime.flow;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.ast.Block;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
@@ -222,8 +223,8 @@ public final class FlowEngine {
             // "The storage is full" means something else elsewhere: the cells
             // in the drive. Anyone who knows both would go and install cells
             // on seeing that message.
-            flow.fail("Kein Platz im Arbeitsspeicher — " + memoryLimit
-                    + " Abläufe passen hinein. Bau größere Speicher in den Serverschrank.");
+            flow.fail(Msg.of("msg.factorynetwork.flow_engine.no_room_memory_flows_fit_install",
+                    memoryLimit));
             remember(flow);
             return false;
         }
@@ -234,11 +235,12 @@ public final class FlowEngine {
             return true;
         }
         if (queued() >= MAX_QUEUE) {
-            flow.fail("Zu viele Abläufe stehen an — " + MAX_QUEUE + " ist die Grenze.");
+            flow.fail(Msg.of("msg.factorynetwork.flow_engine.too_many_flows_queued_limit",
+                    MAX_QUEUE));
             remember(flow);
             return false;
         }
-        flow.queue("wartet auf ein freies Rechenwerk");
+        flow.queue(Msg.of("msg.factorynetwork.flow_engine.waiting_for_free_processor"));
         return true;
     }
 
@@ -302,7 +304,7 @@ public final class FlowEngine {
         Decl.Fn function = program.functions().stream()
                 .filter(candidate -> candidate.name().equals(functionName))
                 .findFirst()
-                .orElseThrow(() -> new ScriptError("Unbekannte Funktion " + functionName + "."));
+                .orElseThrow(() -> new ScriptError(Msg.of("msg.factorynetwork.flow_engine.unknown_function", functionName)));
 
         Flow flow = new Flow(nextId++, functionName);
         flow.setStructureHash(blocks.structureHash());
@@ -578,7 +580,7 @@ public final class FlowEngine {
         if (flow == null) {
             return false;
         }
-        flow.fail("abgebrochen");
+        flow.fail(Msg.of("msg.factorynetwork.flow_engine.cancelled"));
         remember(flow);
         return true;
     }
@@ -615,7 +617,7 @@ public final class FlowEngine {
             }
             Stmt statement = frame.block().statements().get(frame.index());
             if (breakpoints.contains(statement) && !flow.passes(statement)) {
-                flow.pause(statement, "Zeile " + statement.span().line());
+                flow.pause(statement, Msg.of("msg.factorynetwork.flow_engine.line", statement.span().line()));
                 return;
             }
             try {
@@ -634,7 +636,7 @@ public final class FlowEngine {
                 // the whole tick and, because the flow stays RUNNING, repeat
                 // it on every following tick. A failed flow is visible and
                 // stops; a poisoned controller is neither.
-                flow.fail("Interner Fehler: " + unexpected);
+                flow.fail(Msg.of("msg.factorynetwork.flow_engine.internal_error", unexpected));
                 return;
             }
         }
@@ -769,7 +771,7 @@ public final class FlowEngine {
                 // break and continue do not reach beyond a call — otherwise a
                 // called function would leave its caller's loop, and the call
                 // would depend on where it sits.
-                flow.fail("break oder continue steht hier außerhalb einer Schleife.");
+                flow.fail(Msg.of("msg.factorynetwork.flow_engine.break_or_continue_outside_loop_here"));
                 return;
             }
             if (frame.isLoop() && !leaveLoop && frame.hasIteration()) {
@@ -814,7 +816,8 @@ public final class FlowEngine {
         Expr.Await await = awaitOf(flow);
         Block elseBody = await == null ? null : await.elseBody();
         if (elseBody == null) {
-            flow.fail("Zeit abgelaufen beim Warten auf " + flow.awaitedEvent());
+            flow.fail(Msg.of("msg.factorynetwork.flow_engine.timed_out_waiting_for",
+                    flow.awaitedEvent()));
             return;
         }
         flow.resume();

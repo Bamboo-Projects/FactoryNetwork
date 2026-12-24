@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.platform.client.Keys;
 import dev.devpanda.factorynetwork.lang.Diagnostic;
 import dev.devpanda.factorynetwork.lang.Lexer;
@@ -474,12 +475,12 @@ public class CodeEditor {
         parts.add(where.signature().keyword());
         for (int i = 0; i < slots.size(); i++) {
             if (slots.get(i).optional() && i + 1 < slots.size()) {
-                parts.add("[" + slots.get(i).label());
-                parts.add(slots.get(i + 1).label() + "]");
+                parts.add("[" + Texts.show(slots.get(i).label()));
+                parts.add(Texts.show(slots.get(i + 1).label()) + "]");
                 i++;
                 continue;
             }
-            parts.add(slots.get(i).label());
+            parts.add(Texts.show(slots.get(i).label()));
         }
         int active = where.slotIndex() + 1;
 
@@ -487,7 +488,7 @@ public class CodeEditor {
         // terminal's tab eight lines are visible, and a box of two lines would
         // take a quarter of them.
         boolean roomy = height >= 120;
-        String help = where.signature().help();
+        String help = Texts.show(where.signature().help());
         int shapeWidth = widthOf(String.join(" ", parts));
         int boxWidth = Math.min(
                 Math.max(shapeWidth, roomy ? widthOf(help) : 0) + 8, width - 4);

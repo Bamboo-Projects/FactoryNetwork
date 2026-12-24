@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.client.ClientDeviceState;
 import dev.devpanda.factorynetwork.client.ClientNetworkState;
 import dev.devpanda.factorynetwork.client.FnFonts;
@@ -65,8 +66,8 @@ public final class EditorTooltip {
         var signature = editor.signatureAt(mouseX, mouseY);
         if (signature != null) {
             List<Component> lines = new ArrayList<>(List.of(
-                    FnFonts.mono(signature.shape()),
-                    Component.literal("§7" + signature.help())));
+                    FnFonts.mono(Texts.show(signature.shape())),
+                    Component.literal("§7" + Texts.show(signature.help()))));
             addLiveValue(lines, editor, mouseX, mouseY);
             graphics.setTooltipForNextFrame(font, lines, java.util.Optional.empty(), mouseX, mouseY);
             return;
@@ -77,9 +78,9 @@ public final class EditorTooltip {
             return;
         }
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal(problem.message()));
+        lines.add(Component.literal(Texts.show(problem.message())));
         if (problem.hint() != null) {
-            lines.add(Component.literal("§7" + problem.hint()));
+            lines.add(Component.literal("§7" + Texts.show(problem.hint())));
         }
         graphics.setTooltipForNextFrame(font, lines, java.util.Optional.empty(), mouseX, mouseY);
     }
@@ -105,7 +106,7 @@ public final class EditorTooltip {
             return false;
         }
         List<String> summary =
-                dev.devpanda.factorynetwork.runtime.SelectionSummary.of(selector);
+                Texts.show(dev.devpanda.factorynetwork.runtime.SelectionSummary.of(selector));
         if (summary.isEmpty()) {
             return false;
         }
@@ -113,7 +114,7 @@ public final class EditorTooltip {
         // The first line is the number, and it is the answer. Red when there
         // is none: a tag this pack does not know looks in the editor like any
         // other.
-        lines.add(Component.literal(("trifft nichts".equals(summary.get(0)) ? "§c" : "§f")
+        lines.add(Component.literal((Texts.of("msg.factorynetwork.editor_tooltip.matches_nothing").equals(summary.get(0)) ? "§c" : "§f")
                 + summary.get(0)));
         for (int i = 1; i < summary.size(); i++) {
             lines.add(Component.literal("§7" + summary.get(i)));
@@ -193,8 +194,7 @@ public final class EditorTooltip {
     private static void addDevice(List<Component> lines, String connector) {
         DeviceProfile profile = profileOf(connector);
         if (!profile.reachable()) {
-            lines.add(Component.literal("§8Nicht geladen — über die Maschine ist "
-                    + "nichts bekannt."));
+            lines.add(Component.literal(Texts.of("msg.factorynetwork.editor_tooltip.not_loaded_nothing_known_about_machine")));
             return;
         }
         // The connector points into the void. That is a message of its own and
@@ -202,29 +202,31 @@ public final class EditorTooltip {
         // hint reads differently — turn it around instead of looking for
         // another side.
         if (profile.access().isEmpty() && profile.descriptionId().endsWith(".air")) {
-            lines.add(Component.literal("§cZeigt ins Leere — dort steht keine Maschine."));
-            lines.add(Component.literal("§7Dreh den Connector auf die Seite, an der sie steht."));
+            lines.add(Component.literal(Texts.of("msg.factorynetwork.editor_tooltip.points_at_nothing_there_no_machine")));
+            lines.add(Component.literal(Texts.of("msg.factorynetwork.editor_tooltip.turn_connector_side_where_stands")));
             return;
         }
         lines.add(Component.translatable(profile.descriptionId())
                 .withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("§7Angeschlossen: "
-                + profile.connectedSide().written()));
+        lines.add(Component.literal(Texts.of("msg.factorynetwork.editor_tooltip.attached",
+                profile.connectedSide().written())));
 
         // Sides with the same access stand together — a machine that can do
         // the same thing on four sides should not say so four times.
         for (DeviceProfile.Group group : profile.grouped()) {
             List<String> what = new ArrayList<>();
             if (group.access().slots() > 0) {
-                what.add(group.access().slots() + " Fächer");
+                what.add(Texts.of("msg.factorynetwork.editor_tooltip.slots",
+                        group.access().slots()));
             }
             if (group.access().tanks() > 0) {
-                what.add(group.access().tanks() + " Behälter");
+                what.add(Texts.of("msg.factorynetwork.editor_tooltip.tanks",
+                        group.access().tanks()));
             }
             if (group.access().energy()) {
-                what.add("Strom");
+                what.add(Texts.of("msg.factorynetwork.device_profile.power"));
             }
-            List<String> sides = group.sides().stream().map(Side::written).toList();
+            List<String> sides = group.sides().stream().map(side -> Texts.show(side.written())).toList();
             lines.add(Component.literal("§8" + String.join(", ", sides)
                     + ": " + String.join(", ", what)));
         }
@@ -236,9 +238,9 @@ public final class EditorTooltip {
                     profile.sidesWith(DeviceProfile.Access.Ability.ITEMS));
             elsewhere.addAll(profile.sidesWith(DeviceProfile.Access.Ability.FLUIDS));
             lines.add(Component.literal(elsewhere.isEmpty()
-                    ? "§cDort ist nichts anzuschließen."
-                    : "§cDort ist nichts anzuschließen — "
-                            + elsewhere.get(0).written() + " ginge."));
+                    ? Texts.of("msg.factorynetwork.editor_tooltip.there_nothing_connect_there")
+                    : Texts.of("msg.factorynetwork.editor_tooltip.there_nothing_connect_there_would_work",
+                            elsewhere.get(0).written())));
         }
         addContents(lines, connector);
     }
@@ -270,18 +272,19 @@ public final class EditorTooltip {
             shown++;
         }
         if (shown == 0 && !snapshot.slots().isEmpty()) {
-            lines.add(Component.literal("§8leer"));
+            lines.add(Component.literal(Texts.of("msg.factorynetwork.editor_tooltip.empty")));
         }
         if (snapshot.slotsOmitted() > 0) {
-            lines.add(Component.literal("§8und " + snapshot.slotsOmitted()
-                    + " weitere Fächer"));
+            lines.add(Component.literal(Texts.of("msg.factorynetwork.editor_tooltip.more_slots",
+                    snapshot.slotsOmitted())));
         }
         if (snapshot.levels().energyCapacity() > 0) {
-            lines.add(Component.literal("§7Strom: " + snapshot.levels().energy()
-                    + " / " + snapshot.levels().energyCapacity()));
+            lines.add(Component.literal(Texts.of("msg.factorynetwork.editor_tooltip.power",
+                    snapshot.levels().energy(),
+                    snapshot.levels().energyCapacity())));
         }
         for (String tank : snapshot.levels().tanks()) {
-            lines.add(Component.literal("§7" + tank));
+            lines.add(Component.literal("§7" + Texts.show(tank)));
         }
         addProbes(lines, snapshot);
     }
@@ -308,10 +311,10 @@ public final class EditorTooltip {
                 lines.add(Component.literal("§8…"));
                 break;
             }
-            StringBuilder text = new StringBuilder("§8Fach " + probe.slot() + ": ");
-            text.append(probe.takes() ? "nimmt auf" : "gibt ab");
+            StringBuilder text = new StringBuilder(Texts.of("msg.factorynetwork.editor_tooltip.slot", probe.slot()));
+            text.append(probe.takes() ? Texts.of("msg.factorynetwork.editor_tooltip.accepts") : Texts.of("msg.factorynetwork.editor_tooltip.gives_out"));
             if (probe.takes() && probe.gives()) {
-                text.append(", gibt ab");
+                text.append(Texts.of("msg.factorynetwork.editor_tooltip.gives_out_2"));
             }
             lines.add(Component.literal(text.toString()));
             if (!probe.accepts().isEmpty()) {
@@ -323,7 +326,7 @@ public final class EditorTooltip {
                     passt.append(Component.translatable(probe.accepts().get(i))
                             .withStyle(ChatFormatting.DARK_GRAY));
                 }
-                lines.add(passt.append(Component.literal("§8 passt")));
+                lines.add(passt.append(Component.literal(Texts.of("msg.factorynetwork.editor_tooltip.fits"))));
             }
             shown++;
         }

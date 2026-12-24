@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.German;
 import dev.devpanda.factorynetwork.lang.parse.Parser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -70,7 +71,7 @@ class DeviceMemberTest {
 
         @Override
         public long insertInto(String device, Value selection) {
-            inserts.add(device + " <- " + selection.describe());
+            inserts.add(device + " <- " + German.of(selection.describe()));
             return accepts;
         }
 
@@ -87,7 +88,7 @@ class DeviceMemberTest {
 
         @Override
         public long countIn(String device, Value what) {
-            counted.add(device + " ? " + what.describe());
+            counted.add(device + " ? " + German.of(what.describe()));
             return inDevice;
         }
     }
@@ -199,7 +200,7 @@ class DeviceMemberTest {
         ScriptError error = assertThrows(ScriptError.class,
                 () -> interpreter.call("versuchen", List.of()));
 
-        assertTrue(error.getMessage().contains("gibtesnicht"), error.getMessage());
+        assertTrue(German.of(error.getMessage()).contains("gibtesnicht"), German.of(error.getMessage()));
     }
 
     @Test
@@ -232,7 +233,7 @@ class DeviceMemberTest {
 
         interpreter.call("zaehlen", List.of());
 
-        assertTrue(host.counted.contains("crusher_1 ? nichts"),
+        assertTrue(German.of(host.counted).contains("crusher_1 ? nichts"),
                 () -> "ohne Auswahl muss die Frage trotzdem am Gerät ankommen: "
                         + host.counted);
     }

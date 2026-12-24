@@ -35,12 +35,12 @@ public final class FilterCheck {
         Map<String, String> found = new LinkedHashMap<>();
         for (Decl declaration : program.declarations()) {
             String kind = switch (declaration) {
-                case Decl.Worker ignored -> "einen Worker";
-                case Decl.Group ignored -> "eine Gruppe";
-                case Decl.Multiblock ignored -> "einen Multiblock";
-                case Decl.Fn ignored -> "eine Funktion";
-                case Decl.Global ignored -> "einen globalen Wert";
-                case Decl.Const ignored -> "einen Festwert";
+                case Decl.Worker ignored -> Msg.of("msg.factorynetwork.filter_check.worker");
+                case Decl.Group ignored -> Msg.of("msg.factorynetwork.filter_check.group");
+                case Decl.Multiblock ignored -> Msg.of("msg.factorynetwork.filter_check.multiblock");
+                case Decl.Fn ignored -> Msg.of("msg.factorynetwork.filter_check.function");
+                case Decl.Global ignored -> Msg.of("msg.factorynetwork.filter_check.global_value");
+                case Decl.Const ignored -> Msg.of("msg.factorynetwork.filter_check.constant");
                 case null, default -> null;
             };
             if (kind != null) {
@@ -70,25 +70,24 @@ public final class FilterCheck {
         String other = taken.get(template.name());
         if (other != null) {
             problems.add(new Diagnostic(Diagnostic.Severity.ERROR, template.span(),
-                    "„" + template.name() + "“ steht schon für " + other + ".",
-                    "Beide stehen in Ausdrücken — an einer Stelle wie "
-                            + "„move " + template.name() + " …“ wäre nicht zu sagen, "
-                            + "welches gemeint ist."));
+                    Msg.of("msg.factorynetwork.filter_check.already_stands_for",
+                            template.name(), other),
+                    Msg.of("msg.factorynetwork.filter_check.both_appear_expressions_place_like_move",
+                            template.name())));
         }
 
         FilterKind kind = FilterKind.of(template);
         if (kind == FilterKind.EMPTY) {
             problems.add(new Diagnostic(Diagnostic.Severity.ERROR, template.span(),
-                    "Die Vorlage " + template.name() + " wählt nichts aus.",
+                    Msg.of("msg.factorynetwork.filter_check.template_selects_nothing",
+                            template.name()),
                     template.excludes().isEmpty()
-                            ? "In den Block gehört mindestens eine Auswahl, etwa tag:c/ores."
-                            : "Es stehen nur Ausnahmen darin — es gibt nichts, "
-                                    + "wovon sie abzögen."));
+                            ? Msg.of("msg.factorynetwork.filter_check.block_needs_at_least_one_selection")
+                            : Msg.of("msg.factorynetwork.filter_check.only_contains_exceptions_there_nothing_for")));
         } else if (kind == FilterKind.MIXED) {
             problems.add(new Diagnostic(Diagnostic.Severity.ERROR, template.span(),
-                    "Eine Vorlage ist entweder für Gegenstände oder für Flüssigkeiten.",
-                    "move schickt Wasser und Steine über verschiedene Wege. Eine "
-                            + "Vorlage mit beidem wäre an jeder Stelle etwas anderes."));
+                    Msg.of("msg.factorynetwork.filter_check.template_either_for_items_or_for"),
+                    Msg.of("msg.factorynetwork.filter_check.move_sends_water_stones_along_different")));
         }
 
         for (Expr entry : FilterKind.entries(template)) {
@@ -111,9 +110,8 @@ public final class FilterCheck {
                     }
                     case POWER -> problems.add(new Diagnostic(Diagnostic.Severity.ERROR,
                             selector.span(),
-                            "Strom ist keine Auswahl, die sich sammeln lässt.",
-                            "Ein Worker mit filter power fördert Energie — in eine "
-                                    + "Vorlage gehört sie nicht."));
+                            Msg.of("msg.factorynetwork.filter_check.power_not_selection_that_can_collected"),
+                            Msg.of("msg.factorynetwork.filter_check.worker_with_filter_power_moves_energy")));
                     case ITEM, FLUID, TAG -> { }
                 }
             }
@@ -130,14 +128,12 @@ public final class FilterCheck {
     private static Diagnostic noSelection(Expr entry) {
         if (entry instanceof Expr.Name name) {
             return new Diagnostic(Diagnostic.Severity.ERROR, name.span(),
-                    "Eine Vorlage darf keine andere Vorlage enthalten.",
-                    "Schreib die Zeilen von " + name.value() + " hier noch einmal hin. "
-                            + "Ineinandergelegte Vorlagen können sich gegenseitig "
-                            + "enthalten, und dann wäre nicht mehr zu sagen, was sie "
-                            + "auswählen.");
+                    Msg.of("msg.factorynetwork.filter_check.template_must_not_contain_another_template"),
+                    Msg.of("msg.factorynetwork.filter_check.write_lines_here_once_more_nested",
+                            name.value()));
         }
         return new Diagnostic(Diagnostic.Severity.ERROR, entry.span(),
-                "In einer Vorlage steht je Zeile eine Auswahl.",
-                "Zum Beispiel item:iron_ore, tag:c/ores oder fluid:water.");
+                Msg.of("msg.factorynetwork.filter_check.template_holds_one_selection_per_line"),
+                Msg.of("msg.factorynetwork.filter_check.for_example_item_iron_ore_tag"));
     }
 }

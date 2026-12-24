@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.network.packet.EvaluatePacket;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
@@ -56,7 +57,8 @@ public final class LiveValues {
         ClientPacketDistributor.sendToServer(new EvaluatePacket(expression));
     }
 
-    public static void accept(String expression, String value) {
+    public static void accept(String expression, String encoded) {
+        String value = Texts.show(encoded);
         known.put(expression, new Known(value, System.currentTimeMillis()));
         Consumer<String> answer = waiting.remove(expression);
         if (answer != null) {

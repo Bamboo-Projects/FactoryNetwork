@@ -1,5 +1,7 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
+import dev.devpanda.factorynetwork.lang.Msg;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import dev.devpanda.factorynetwork.client.ClientCraftingState;
 import dev.devpanda.factorynetwork.network.packet.CraftingActionPacket;
@@ -27,8 +29,11 @@ public class CraftingTabView {
 
     private static final int LINE = 10;
 
-    /** How the server marks a plan line for what nobody can make. */
-    private static final String MISSING = "fehlt:";
+    /** The plan line for what nobody can make. */
+    private static final String MISSING = "msg.factorynetwork.controller_block_entity.missing";
+
+    /** The reason that lists the same as a sentence. */
+    private static final String ALL_MISSING = "msg.factorynetwork.recipe_lookup.missing";
 
     /** Width of the cancel button. */
     private static final int CANCEL = 11;
@@ -127,11 +132,11 @@ public class CraftingTabView {
             String detail = job.detail().isEmpty() ? statusOf(job) : job.detail();
             // What is missing stands item by item in the plan below; the same
             // list as a sentence above it said everything twice.
-            boolean listed = detail.startsWith("es fehlt:")
-                    && job.plan().stream().anyMatch(step -> step.startsWith(MISSING));
+            boolean listed = Msg.is(detail, ALL_MISSING)
+                    && job.plan().stream().anyMatch(step -> Msg.is(step, MISSING));
             if (!listed) {
                 graphics.text(font,
-                        font.plainSubstrByWidth("§7" + detail, width - 20),
+                        font.plainSubstrByWidth("§7" + Texts.show(detail), width - 20),
                         x + 9, line, TerminalScreen.TEXT_DIM, false);
                 line += LINE;
             }
@@ -139,11 +144,8 @@ public class CraftingTabView {
             // then in red what nobody can make.
             boolean first = true;
             for (String step : job.plan()) {
-                boolean missing = step.startsWith(MISSING);
-                String text = missing ? Component.translatable(
-                        "screen.factorynetwork.terminal.crafting.missing",
-                        step.substring(MISSING.length()).trim()).getString()
-                        : (first ? "» " : "  ") + step;
+                boolean missing = Msg.is(step, MISSING);
+                String text = (missing ? "" : first ? "» " : "  ") + Texts.show(step);
                 int colour = missing ? TerminalScreen.BAD
                         : first ? TerminalScreen.TEXT : TerminalScreen.TEXT_FAINT;
                 graphics.text(font, font.plainSubstrByWidth(text, width - 26),

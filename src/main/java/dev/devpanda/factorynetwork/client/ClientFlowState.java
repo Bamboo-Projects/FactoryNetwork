@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.network.packet.FlowStatePacket;
 
 import java.util.List;
@@ -52,9 +53,11 @@ public final class ClientFlowState {
     public static void accept(FlowStatePacket packet) {
         compute = packet.compute();
         supply = packet.supply();
-        flows = List.copyOf(packet.flows());
-        globals = List.copyOf(packet.globals());
-        workers = List.copyOf(packet.workers());
+        flows = packet.flows().stream().map(line -> new FlowStatePacket.Line(line.id(), line.entry(),
+                line.status(), Texts.show(line.detail()))).toList();
+        globals = Texts.show(packet.globals());
+        workers = packet.workers().stream().map(line -> new FlowStatePacket.WorkerLine(line.name(),
+                line.status(), Texts.show(line.detail()), line.moved())).toList();
     }
 
     /** The program's global values, as "name = value". */

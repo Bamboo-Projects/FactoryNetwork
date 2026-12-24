@@ -51,15 +51,15 @@ public final class GlobalCheck {
      */
     private static String literalKind(Expr expr) {
         return switch (expr) {
-            case Expr.IntLit ignored -> "Zahl";
-            case Expr.FloatLit ignored -> "Zahl";
-            case Expr.StringLit ignored -> "Text";
-            case Expr.BoolLit ignored -> "Wahrheitswert";
-            case Expr.DurationLit ignored -> "Dauer";
+            case Expr.IntLit ignored -> Msg.of("msg.factorynetwork.global_check.number");
+            case Expr.FloatLit ignored -> Msg.of("msg.factorynetwork.global_check.number");
+            case Expr.StringLit ignored -> Msg.of("msg.factorynetwork.global_check.text");
+            case Expr.BoolLit ignored -> Msg.of("msg.factorynetwork.global_check.truth_value");
+            case Expr.DurationLit ignored -> Msg.of("msg.factorynetwork.global_check.duration");
             // Element-independent, and `[]` belongs to it: what stands in a
             // list the language does not know without a type checker — that it
             // is a list is enough to report an assignment of "tag" to it.
-            case Expr.ListLit ignored -> "Liste";
+            case Expr.ListLit ignored -> Msg.of("msg.factorynetwork.global_check.list");
             case null, default -> null;
         };
     }
@@ -101,7 +101,7 @@ public final class GlobalCheck {
         for (Decl declaration : program.declarations()) {
             if (declaration instanceof Decl.Const constant) {
                 String kind = literalKind(constant.value());
-                constants.putIfAbsent(constant.name(), kind == null ? "Festwert" : kind);
+                constants.putIfAbsent(constant.name(), kind == null ? Msg.of("msg.factorynetwork.global_check.constant") : kind);
             }
         }
         return constants;
@@ -129,15 +129,14 @@ public final class GlobalCheck {
             if (declaration instanceof Decl.Const constant) {
                 if (literalKind(constant.value()) == null) {
                     problems.add(new Diagnostic(Diagnostic.Severity.ERROR, constant.span(),
-                            "Ein Festwert braucht einen festen Wert.",
-                            "Eine Rechnung hätte keinen festen Zeitpunkt — schreib ein "
-                                    + "Literal, etwa 64 oder \"tag\"."));
+                            Msg.of("msg.factorynetwork.global_check.constant_needs_fixed_value"),
+                            Msg.of("msg.factorynetwork.global_check.calculation_would_have_no_fixed_moment")));
                 }
                 if (kinds.containsKey(constant.name())) {
                     problems.add(new Diagnostic(Diagnostic.Severity.ERROR, constant.span(),
-                            "„" + constant.name() + "“ ist schon ein globaler Wert.",
-                            "Ein Name gehört einer Erklärung. Der eine lässt sich ändern, "
-                                    + "der andere nicht — beides zugleich geht nicht."));
+                            Msg.of("msg.factorynetwork.global_check.already_global_value",
+                                    constant.name()),
+                            Msg.of("msg.factorynetwork.global_check.name_belongs_one_declaration_one_can")));
                 }
                 continue;
             }
@@ -146,16 +145,13 @@ public final class GlobalCheck {
             }
             if (constants.containsKey(global.name())) {
                 problems.add(new Diagnostic(Diagnostic.Severity.ERROR, global.span(),
-                        "„" + global.name() + "“ ist schon ein Festwert.",
-                        "Ein Name gehört einer Erklärung."));
+                        Msg.of("msg.factorynetwork.global_check.already_constant", global.name()),
+                        Msg.of("msg.factorynetwork.global_check.name_belongs_one_declaration")));
             }
             if (literalKind(global.value()) == null) {
                 problems.add(new Diagnostic(Diagnostic.Severity.ERROR, global.span(),
-                        "Ein globaler Wert braucht einen festen Wert als Anfang.",
-                        "Eine Rechnung hätte keinen festen Zeitpunkt: Liefe sie beim "
-                                + "Übernehmen, beim Serverstart oder bei jedem Laden? "
-                                + "Schreib ein Literal — etwa \"tag\" oder 0 — und rechne "
-                                + "in einer Funktion."));
+                        Msg.of("msg.factorynetwork.global_check.global_value_needs_fixed_value_start"),
+                        Msg.of("msg.factorynetwork.global_check.calculation_would_have_no_fixed_moment_2")));
             }
         }
 
@@ -245,8 +241,9 @@ public final class GlobalCheck {
         // runtime, where it would only surface at run time.
         if (constants.containsKey(name.value())) {
             problems.add(new Diagnostic(Diagnostic.Severity.ERROR, assign.span(),
-                    "„" + name.value() + "“ ist ein Festwert und lässt sich nicht ändern.",
-                    "Soll er sich ändern können, erkläre ihn mit global statt const."));
+                    Msg.of("msg.factorynetwork.global_check.constant_cannot_changed",
+                            name.value()),
+                    Msg.of("msg.factorynetwork.global_check.if_should_changeable_declare_with_global")));
             return;
         }
         String declared = kinds.get(name.value());
@@ -258,8 +255,8 @@ public final class GlobalCheck {
             return;
         }
         problems.add(new Diagnostic(Diagnostic.Severity.WARNING, assign.span(),
-                "„" + name.value() + "“ ist ein " + declared + ", hier steht ein "
-                        + assigned + ".",
-                "Der Typ eines globalen Werts kommt aus seinem Anfangswert."));
+                Msg.of("msg.factorynetwork.global_check.but_here", name.value(),
+                        declared, assigned),
+                Msg.of("msg.factorynetwork.global_check.type_global_value_comes_from_its")));
     }
 }

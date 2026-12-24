@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.network.packet.LogStatePacket;
 import dev.devpanda.factorynetwork.runtime.LogLevel;
 
@@ -29,7 +30,8 @@ public final class ClientLogState {
     }
 
     public static void accept(LogStatePacket packet) {
-        lines = packet.lines();
+        lines = packet.lines().stream().map(line -> new LogStatePacket.Line(line.level(), line.time(),
+                Texts.show(line.source()), Texts.show(line.text()))).toList();
     }
 
     /** Everything the server has sent. */

@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.lang.Span;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
 import dev.devpanda.factorynetwork.lang.ast.Expr;
@@ -369,7 +370,8 @@ public class NodeCanvas {
             case WORKER -> "worker " + name + " {\n}";
             case GROUP -> "group " + name + " {\n}";
             case STORE -> "store " + name + " {\n}";
-            case RECIPE -> "recipe " + name + " at maschine {\n    in 1 item:stone\n    out 1 item:cobblestone\n}";
+            case RECIPE -> "recipe " + name + " at " + Texts.of("msg.factorynetwork.sample.machine")
+                    + " {\n    in 1 item:stone\n    out 1 item:cobblestone\n}";
             case STOCK -> "stock 64 item:torch";
             case DISPLAY -> "display " + name + " {\n    title \"" + name + "\"\n}";
             case FILTER -> "filter " + name + " {\n    item:stone\n}";
@@ -377,7 +379,7 @@ public class NodeCanvas {
             case CONST -> "const " + name + " = 0";
             case EVENT -> "event " + name + "()";
             case FN -> "fn " + name + "() {\n}";
-            case ON -> "on redstone_changed(staerke) {\n}";
+            case ON -> "on redstone_changed(" + Texts.of("msg.factorynetwork.sample.strength") + ") {\n}";
             default -> null;
         };
         if (declaration == null) {
@@ -413,12 +415,12 @@ public class NodeCanvas {
                 }
             }
             case Decl.Display ignored -> {
-                fields.put("row", "row \"Wert\" 0");
+                fields.put("row", "row \"" + Texts.of("msg.factorynetwork.sample.label_value") + "\" 0");
                 fields.put("text", "text \"Text\"");
-                fields.put("progress", "progress \"Anteil\" 0.5");
-                fields.put("indicator", "indicator \"An\" true");
-                fields.put("chart", "chart \"Verlauf\" 0 per 1min");
-                fields.put("title", "title \"Titel\"");
+                fields.put("progress", "progress \"" + Texts.of("msg.factorynetwork.sample.share") + "\" 0.5");
+                fields.put("indicator", "indicator \"" + Texts.of("msg.factorynetwork.sample.on") + "\" true");
+                fields.put("chart", "chart \"" + Texts.of("msg.factorynetwork.sample.history") + "\" 0 per 1min");
+                fields.put("title", "title \"" + Texts.of("msg.factorynetwork.sample.title") + "\"");
                 fields.put("scale", "scale 2");
             }
             case Decl.Recipe ignored -> {
@@ -915,7 +917,7 @@ public class NodeCanvas {
         }
         dev.devpanda.factorynetwork.lang.Diagnostic problem = problemOf(node);
         if (problem != null) {
-            graphics.setTooltipForNextFrame(Component.literal(problem.message()), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(Component.literal(Texts.show(problem.message())), mouseX, mouseY);
             return;
         }
         int row = rowAt(node, surfaceY);

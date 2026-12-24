@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.render;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.devpanda.factorynetwork.block.DisplayWall;
 import dev.devpanda.factorynetwork.block.entity.DisplayBlockEntity;
@@ -320,7 +321,8 @@ public class DisplayRenderer implements BlockEntityRenderer<DisplayBlockEntity, 
     /** A line of text, with its icon in front if it has one; centred as a whole. */
     private void drawLine(DisplayLine line, ItemStackRenderState icon, float y, PoseStack poses,
                           SubmitNodeCollector collector, int light) {
-        float width = font.width(line.text());
+        String text = Texts.show(line.text());
+        float width = font.width(text);
         float iconWidth = icon == null ? 0 : ICON_ADVANCE;
         float left = -(width + iconWidth) / 2.0F;
         if (icon != null) {
@@ -329,7 +331,7 @@ public class DisplayRenderer implements BlockEntityRenderer<DisplayBlockEntity, 
         }
         // Opaque white: since 1.21.6 a text colour without alpha is invisible.
         collector.submitText(poses, left + iconWidth, y,
-                net.minecraft.network.chat.Component.literal(line.text()).getVisualOrderText(),
+                net.minecraft.network.chat.Component.literal(text).getVisualOrderText(),
                 false, Font.DisplayMode.NORMAL, light, 0xFFFFFFFF, 0, 0);
     }
 

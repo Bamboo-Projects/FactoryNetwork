@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.block.entity.DisplayLine;
 import dev.devpanda.factorynetwork.platform.Names;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
@@ -194,7 +195,7 @@ public final class DisplayValues {
         }
         posten.sort(BY_AMOUNT);
         lines.add(Line.text(entry.kind(), entry.label(),
-                posten.isEmpty() ? "leer" : posten.size() + " Arten"));
+                posten.isEmpty() ? Msg.of("msg.factorynetwork.device_snapshot_packet.empty") : Msg.of("msg.factorynetwork.display_values.kinds", posten.size())));
         for (int i = 0; i < Math.min(posten.size(), LIST_LIMIT); i++) {
             // The icon comes along wherever there is an item behind the
             // entry. A fluid line stays as it was: no item, no icon.
@@ -204,7 +205,8 @@ public final class DisplayValues {
         }
         if (posten.size() > LIST_LIMIT) {
             lines.add(Line.text(Decl.Display.Entry.Kind.TEXT, null,
-                    "… und " + (posten.size() - LIST_LIMIT) + " weitere"));
+                    Msg.of("msg.factorynetwork.display_values.more",
+                            posten.size() - LIST_LIMIT)));
         }
         return lines;
     }
@@ -236,7 +238,7 @@ public final class DisplayValues {
         for (int i = 0; i < Math.min(found.size(), DisplayLine.GRID_LIMIT); i++) {
             cells.add(new DisplayLine.Cell(found.get(i).item(), found.get(i).amount()));
         }
-        String summary = found.isEmpty() ? "leer" : found.size() + " Arten";
+        String summary = found.isEmpty() ? Msg.of("msg.factorynetwork.device_snapshot_packet.empty") : Msg.of("msg.factorynetwork.display_values.kinds", found.size());
         return new Line(entry.kind(), null, summary, 0, false, null, cells);
     }
 
@@ -325,7 +327,7 @@ public final class DisplayValues {
                             ? selector.namespace() + ":" : "") + selector.path()
                     : "?";
             return Line.text(entry.kind(),
-                    entry.label() != null ? entry.label() : written + " (unbekannt)", value);
+                    entry.label() != null ? entry.label() : Msg.of("msg.factorynetwork.display_values.unknown", written), value);
         }
         Item item = items.get(0);
         return Line.withIcon(entry.kind(),
@@ -370,7 +372,7 @@ public final class DisplayValues {
         }
         if (expr instanceof Expr.Member member && member.target() instanceof Expr.Name device) {
             return switch (member.name()) {
-                case "online" -> graph.connector(device.value()).isPresent() ? "an" : "aus";
+                case "online" -> graph.connector(device.value()).isPresent() ? Msg.of("msg.factorynetwork.display_values.on") : Msg.of("msg.factorynetwork.display_values.off");
                 case "name" -> device.value();
                 default -> "?";
             };
@@ -650,15 +652,15 @@ public final class DisplayValues {
             return null;
         }
         return switch (state.status) {
-            case RUNNING -> "läuft";
-            case IDLE -> "wartet";
-            case WAITING_TARGET -> "Ziel voll";
-            case WAITING_CONDITION -> "schläft";
-            case WAITING_SOURCE -> "Quelle liefert nichts";
-            case WAITING_BANDWIDTH -> "Kabel ausgelastet";
-            case WAITING_ENERGY -> "Energie fehlt";
-            case WAITING_PATH -> "Weg wird aufgebaut";
-            case HALTED -> "steht";
+            case RUNNING -> Msg.of("msg.factorynetwork.display_values.running");
+            case IDLE -> Msg.of("msg.factorynetwork.display_values.waiting");
+            case WAITING_TARGET -> Msg.of("msg.factorynetwork.display_values.target_full");
+            case WAITING_CONDITION -> Msg.of("msg.factorynetwork.flow.sleeping");
+            case WAITING_SOURCE -> Msg.of("msg.factorynetwork.display_values.source_delivers_nothing");
+            case WAITING_BANDWIDTH -> Msg.of("msg.factorynetwork.display_values.cable_at_capacity");
+            case WAITING_ENERGY -> Msg.of("msg.factorynetwork.display_values.energy_missing");
+            case WAITING_PATH -> Msg.of("msg.factorynetwork.display_values.route_being_built");
+            case HALTED -> Msg.of("msg.factorynetwork.display_values.stopped");
         };
     }
 

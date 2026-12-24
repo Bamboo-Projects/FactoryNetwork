@@ -137,8 +137,8 @@ class GuideReferenceTest {
         out.append("## ").append(title).append("\n\n").append(intro).append('\n');
         out.append("| Form | Bedeutung |\n|---|---|\n");
         for (Signatures.Signature entry : entries) {
-            out.append("| `").append(entry.shape()).append("` | ")
-                    .append(entry.help()).append(" |\n");
+            out.append("| `").append(German.of(entry.shape())).append("` | ")
+                    .append(German.of(entry.help())).append(" |\n");
         }
         out.append('\n');
     }
@@ -148,8 +148,8 @@ class GuideReferenceTest {
         out.append("## ").append(title).append("\n\n").append(intro).append('\n');
         out.append("| Form | Bedeutung |\n|---|---|\n");
         for (Signatures.Member entry : entries) {
-            out.append("| `").append(entry.shape()).append("` | ")
-                    .append(entry.help()).append(" |\n");
+            out.append("| `").append(German.of(entry.shape())).append("` | ")
+                    .append(German.of(entry.help())).append(" |\n");
         }
         out.append('\n');
     }

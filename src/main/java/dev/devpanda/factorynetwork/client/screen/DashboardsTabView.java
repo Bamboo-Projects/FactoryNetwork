@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import dev.devpanda.factorynetwork.block.entity.DisplayLine;
 import dev.devpanda.factorynetwork.client.ClientDisplayState;
@@ -111,7 +112,7 @@ public class DashboardsTabView {
                     line = drawGrid(graphics, shown, line);
                     continue;
                 }
-                String content = shown.text();
+                String content = Texts.show(shown.text());
                 final int lineIndex = i;
                 DisplayStatePacket.Button button = panel.buttons().stream()
                         .filter(candidate -> candidate.line() == lineIndex)

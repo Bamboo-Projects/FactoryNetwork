@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.block;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.block.entity.StorageLinkBlockEntity;
 import dev.devpanda.factorynetwork.registry.FnBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -64,7 +65,7 @@ public class StorageLinkBlock extends Block implements EntityBlock {
             dev.devpanda.factorynetwork.platform.Chat.tell(player, adapter == null
                     ? Component.translatable("message.factorynetwork.storage_link.none")
                     : Component.translatable("message.factorynetwork.storage_link.attached",
-                            adapter.systemName()), true);
+                            Texts.component(adapter.systemName())), true);
         }
         return InteractionResult.CONSUME;
     }

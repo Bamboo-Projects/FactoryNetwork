@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.lang.graph;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import dev.devpanda.factorynetwork.lang.Span;
 import dev.devpanda.factorynetwork.lang.ast.Block;
 import dev.devpanda.factorynetwork.lang.ast.Decl;
@@ -89,7 +90,7 @@ public record FlowGraph(List<StmtNode> statements, List<ExprNode> expressions,
         Block body = switch (declaration) {
             case Decl.Fn fn -> fn.body();
             case Decl.On on -> on.body();
-            default -> throw new IllegalArgumentException(declaration.name() + " hat keinen Ablauf.");
+            default -> throw new IllegalArgumentException(Msg.of("msg.factorynetwork.flow_graph.has_no_flow", declaration.name()));
         };
         Builder builder = new Builder();
         builder.block(body, -1, "next");

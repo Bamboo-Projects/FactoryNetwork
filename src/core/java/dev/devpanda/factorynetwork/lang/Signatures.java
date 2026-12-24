@@ -130,29 +130,27 @@ public final class Signatures {
 
     /** The entries in a display. */
     public static final List<Signature> DISPLAY = List.of(
-            of("title", "Die Überschrift der Wand.", Slot.of(Kind.STRING)),
+            of("title", Msg.of("msg.factorynetwork.signatures.heading_wall"), Slot.of(Kind.STRING)),
             // The label may also be an item: row item:iron_ingot … draws its
             // icon and takes its name. One shape and not two, because it is
             // one building block — the completion offers row once.
-            of("row", "Eine Zeile mit Beschriftung und Wert. Statt der Beschriftung "
-                            + "geht ein item: — dann mit Symbol und Namen.",
+            of("row", Msg.of("msg.factorynetwork.signatures.line_with_label_value_item_can"),
                     Slot.named(Kind.STRING, "string|item"), Slot.of(Kind.EXPR)),
-            of("text", "Eine Zeile ohne Beschriftung.", Slot.of(Kind.EXPR)),
-            of("progress", "Ein Balken von null bis eins.",
+            of("text", Msg.of("msg.factorynetwork.signatures.line_without_label"), Slot.of(Kind.EXPR)),
+            of("progress", Msg.of("msg.factorynetwork.signatures.bar_from_zero_one"),
                     Slot.of(Kind.STRING), Slot.of(Kind.EXPR)),
-            of("indicator", "Eine Lampe: an, wenn der Ausdruck wahr ist.",
+            of("indicator", Msg.of("msg.factorynetwork.signatures.lamp_on_when_expression_true"),
                     Slot.of(Kind.STRING), Slot.of(Kind.EXPR)),
-            of("list", "Eine Aufzählung aus einem Ausdruck.",
+            of("list", Msg.of("msg.factorynetwork.signatures.list_from_expression"),
                     Slot.of(Kind.STRING), Slot.of(Kind.EXPR)),
-            of("items", "Ein Raster aus Symbolen mit Mengen, wie im Terminal.",
+            of("items", Msg.of("msg.factorynetwork.signatures.grid_icons_with_amounts_as_terminal"),
                     Slot.of(Kind.EXPR)),
-            of("chart", "Der Verlauf eines Werts als Balkenreihe. Mit per, wie oft ein "
-                            + "Punkt dazukommt; ohne einmal pro Minute.",
+            of("chart", Msg.of("msg.factorynetwork.signatures.history_value_as_row_bars_with"),
                     Slot.of(Kind.STRING), Slot.of(Kind.EXPR), Slot.maybe("per"),
                     Slot.of(Kind.DURATION)),
-            of("button", "Ein Knopf, der eine Funktion aufruft.",
+            of("button", Msg.of("msg.factorynetwork.signatures.button_that_calls_function"),
                     Slot.of(Kind.STRING), Slot.of(Kind.FUNCTION)),
-            of("scale", "Wie groß die Schrift ist; 1 ist normal.",
+            of("scale", Msg.of("msg.factorynetwork.signatures.how_large_text_1_normal"),
                     Slot.of(Kind.INT)));
 
     /**
@@ -163,9 +161,9 @@ public final class Signatures {
      * the one.
      */
     public static final List<Signature> RECIPE = List.of(
-            of("in", "Eine Zutat, mit Menge.",
+            of("in", Msg.of("msg.factorynetwork.signatures.ingredient_with_its_amount"),
                     Slot.of(Kind.INT), Slot.of(Kind.SELECTION)),
-            of("out", "Was dabei herauskommt, mit Menge.",
+            of("out", Msg.of("msg.factorynetwork.signatures.what_comes_out_with_its_amount"),
                     Slot.of(Kind.INT), Slot.of(Kind.SELECTION)));
 
     /**
@@ -176,34 +174,34 @@ public final class Signatures {
      * chest that should belong to the network.
      */
     public static final List<Signature> STORE = List.of(
-            of("priority", "Wohin zuerst eingelagert wird. Die Zellen stehen auf 0.",
+            of("priority", Msg.of("msg.factorynetwork.signatures.where_things_stored_first_cells_at"),
                     Slot.of(Kind.INT)),
-            of("filter", "Was hinein darf. Ohne Angabe alles.",
+            of("filter", Msg.of("msg.factorynetwork.signatures.what_may_go_everything_if_left"),
                     Slot.of(Kind.SELECTION)));
 
     /** The entries in a worker. */
     public static final List<Signature> WORKER = List.of(
-            of("from", "Woher die Gegenstände kommen.", Slot.of(Kind.TARGET)),
-            of("to", "Wohin sie gehen.", Slot.of(Kind.TARGET)),
-            of("filter", "Was bewegt wird. Ohne Angabe alles.",
+            of("from", Msg.of("msg.factorynetwork.signatures.where_items_come_from"), Slot.of(Kind.TARGET)),
+            of("to", Msg.of("msg.factorynetwork.signatures.where_they_go"), Slot.of(Kind.TARGET)),
+            of("filter", Msg.of("msg.factorynetwork.signatures.what_moved_everything_if_left_out"),
                     Slot.of(Kind.SELECTION)),
-            of("maintain", "So viele sollen am Ziel liegen bleiben.",
+            of("maintain", Msg.of("msg.factorynetwork.signatures.this_many_should_stay_at_target"),
                     Slot.of(Kind.INT)),
-            of("rate", "Höchstens so viele in dieser Zeit.",
+            of("rate", Msg.of("msg.factorynetwork.signatures.at_most_this_many_this_time"),
                     Slot.of(Kind.INT), Slot.literal("per"), Slot.of(Kind.DURATION)),
-            of("when", "Nur, solange der Ausdruck wahr ist.", Slot.of(Kind.EXPR)),
-            of("priority", "Wer bei knappem Nachschub zuerst drankommt.",
+            of("when", Msg.of("msg.factorynetwork.signatures.only_while_expression_true"), Slot.of(Kind.EXPR)),
+            of("priority", Msg.of("msg.factorynetwork.signatures.who_comes_first_when_supply_short"),
                     Slot.of(Kind.INT)),
-            of("strategy", "Wie auf mehrere Ziele verteilt wird.",
+            of("strategy", Msg.of("msg.factorynetwork.signatures.how_things_spread_over_several_targets"),
                     Slot.of(Kind.STRATEGY)),
-            of("overflow", "Wohin, wenn das Ziel voll ist.",
+            of("overflow", Msg.of("msg.factorynetwork.signatures.where_when_target_full"),
                     Slot.literal("to"), Slot.of(Kind.TARGET)));
 
     /** The entries in a group. */
     public static final List<Signature> GROUP = List.of(
-            of("members", "Die Connectoren der Gruppe, mit Komma getrennt.",
+            of("members", Msg.of("msg.factorynetwork.signatures.connectors_group_separated_by_commas"),
                     Slot.of(Kind.MEMBERS)),
-            of("strategy", "Wie auf sie verteilt wird.", Slot.of(Kind.STRATEGY)));
+            of("strategy", Msg.of("msg.factorynetwork.signatures.how_things_spread_over_them"), Slot.of(Kind.STRATEGY)));
 
     /**
      * The lines in a filter template.
@@ -213,7 +211,7 @@ public final class Signatures {
      * themselves at this position, and {@code except} on top.
      */
     public static final List<Signature> FILTER = List.of(
-            of("except", "Nimmt wieder heraus, was die Zeilen darüber einschließen.",
+            of("except", Msg.of("msg.factorynetwork.signatures.takes_out_again_what_lines_above"),
                     Slot.of(Kind.SELECTION)));
 
     /**
@@ -224,23 +222,23 @@ public final class Signatures {
      * brace itself at the line break.
      */
     public static final List<Signature> STATEMENT = List.of(
-            of("let", "Ein neuer Wert mit Namen.",
+            of("let", Msg.of("msg.factorynetwork.signatures.new_value_with_name"),
                     Slot.named(Kind.NEW_NAME, "name"), Slot.literal("="),
                     Slot.of(Kind.EXPR)),
-            of("if", "Nur, wenn der Ausdruck wahr ist.", Slot.of(Kind.EXPR)),
-            of("while", "Solange der Ausdruck wahr ist.", Slot.of(Kind.EXPR)),
-            of("for", "Einmal je Element.",
+            of("if", Msg.of("msg.factorynetwork.signatures.only_if_expression_true"), Slot.of(Kind.EXPR)),
+            of("while", Msg.of("msg.factorynetwork.signatures.as_long_as_expression_true"), Slot.of(Kind.EXPR)),
+            of("for", Msg.of("msg.factorynetwork.signatures.once_per_element"),
                     Slot.named(Kind.NEW_NAME, "name"), Slot.literal("in"),
                     Slot.of(Kind.EXPR)),
-            of("move", "Bewegt Gegenstände von einem Gerät zum anderen.",
-                    Slot.named(Kind.SELECTION, "menge"), Slot.maybe("from"),
-                    Slot.named(Kind.TARGET, "quelle"), Slot.literal("to"),
-                    Slot.named(Kind.TARGET, "ziel")),
-            of("emit", "Löst ein Ereignis aus.", Slot.of(Kind.EVENT)),
-            of("sleep", "Wartet eine Zeit lang.", Slot.of(Kind.DURATION)),
-            of("return", "Gibt einen Wert zurück und beendet die Funktion.",
+            of("move", Msg.of("msg.factorynetwork.signatures.moves_items_from_one_device_another"),
+                    Slot.named(Kind.SELECTION, Msg.of("msg.factorynetwork.signatures.amount")), Slot.maybe("from"),
+                    Slot.named(Kind.TARGET, Msg.of("msg.factorynetwork.signatures.source")), Slot.literal("to"),
+                    Slot.named(Kind.TARGET, Msg.of("msg.factorynetwork.signatures.target"))),
+            of("emit", Msg.of("msg.factorynetwork.signatures.emits_event"), Slot.of(Kind.EVENT)),
+            of("sleep", Msg.of("msg.factorynetwork.signatures.waits_for_while"), Slot.of(Kind.DURATION)),
+            of("return", Msg.of("msg.factorynetwork.signatures.returns_value_ends_function"),
                     Slot.of(Kind.EXPR)),
-            of("await", "Wartet auf ein Ereignis.", Slot.of(Kind.EVENT)));
+            of("await", Msg.of("msg.factorynetwork.signatures.waits_for_event"), Slot.of(Kind.EVENT)));
 
     /**
      * The functions that exist without a receiver.
@@ -250,32 +248,27 @@ public final class Signatures {
      * the docs.
      */
     public static final List<Member> FREE_FUNCTIONS = List.of(
-            new Member("log", "log(text)", "Schreibt ins Protokoll, als info."),
-            new Member("info", "info(text)", "Was gut lief."),
+            new Member("log", "log(text)", Msg.of("msg.factorynetwork.signatures.writes_log_as_info")),
+            new Member("info", "info(text)", Msg.of("msg.factorynetwork.signatures.what_went_well")),
             new Member("warn", "warn(text)",
-                    "Etwas stimmt nicht, die Fabrik läuft weiter."),
-            new Member("error", "error(text)", "Etwas ist stehen geblieben."),
+                    Msg.of("msg.factorynetwork.signatures.something_wrong_but_factory_keeps_running")),
+            new Member("error", "error(text)", Msg.of("msg.factorynetwork.signatures.something_has_stopped")),
             new Member("debug", "debug(text)",
-                    "Zwischenstände beim Suchen. Im Terminal erst auf Wunsch sichtbar."),
-            new Member("min", "min(zahl, zahl) zahl", "Die kleinere. Auch mit mehr als zwei."),
-            new Member("max", "max(zahl, zahl) zahl", "Die größere. Auch mit mehr als zwei."),
-            new Member("abs", "abs(zahl) zahl", "Ohne Vorzeichen."),
-            new Member("round", "round(zahl) int", "Auf die nächste ganze Zahl."),
-            new Member("floor", "floor(zahl) int", "Abgerundet."),
-            new Member("ceil", "ceil(zahl) int", "Aufgerundet."),
-            new Member("random", "random(von, bis) int",
-                    "Eine Zahl dazwischen, beide Enden eingeschlossen."),
-            new Member("craft", "craft(auswahl) int",
-                    "Bestellt eine Fertigung und liefert die Kennung des Auftrags. "
-                            + "Null heißt: kein Rezept."),
-            new Member("give", "give(spieler, auswahl), give(spieler, auswahl, fach) int",
-                    "Gibt einem Spieler etwas aus dem Lager ins Inventar, mit Fach zuerst "
-                            + "dorthin: 0 bis 8 ist die Leiste, 9 bis 35 das Inventar. Was nicht "
-                            + "passt, kommt in andere Fächer oder vor seine Füße. Ist er nicht da, "
-                            + "bleibt alles im Lager. Gibt zurück, wie viel ankam."),
-            new Member("notify", "notify(spieler, text) bool",
-                    "Zeigt dem Spieler eine kurze Nachricht über der Leiste. Gibt zurück, "
-                            + "ob er da war."));
+                    Msg.of("msg.factorynetwork.signatures.intermediate_results_while_troubleshooting_shown_terminal")),
+            new Member("min", Msg.of("msg.factorynetwork.signatures.min_number_number_number"), Msg.of("msg.factorynetwork.signatures.smaller_one_also_with_more_than")),
+            new Member("max", Msg.of("msg.factorynetwork.signatures.max_number_number_number"), Msg.of("msg.factorynetwork.signatures.larger_one_also_with_more_than")),
+            new Member("abs", Msg.of("msg.factorynetwork.signatures.abs_number_number"), Msg.of("msg.factorynetwork.signatures.without_sign")),
+            new Member("round", Msg.of("msg.factorynetwork.signatures.round_number_int"), Msg.of("msg.factorynetwork.signatures.nearest_whole_number")),
+            new Member("floor", Msg.of("msg.factorynetwork.signatures.floor_number_int"), Msg.of("msg.factorynetwork.signatures.rounded_down")),
+            new Member("ceil", Msg.of("msg.factorynetwork.signatures.ceil_number_int"), Msg.of("msg.factorynetwork.signatures.rounded_up")),
+            new Member("random", Msg.of("msg.factorynetwork.signatures.random_from_int"),
+                    Msg.of("msg.factorynetwork.signatures.number_between_both_ends_included")),
+            new Member("craft", Msg.of("msg.factorynetwork.signatures.craft_selection_int"),
+                    Msg.of("msg.factorynetwork.signatures.orders_crafting_job_returns_its_id")),
+            new Member("give", Msg.of("msg.factorynetwork.signatures.give_player_selection_give_player_selection"),
+                    Msg.of("msg.factorynetwork.signatures.gives_player_something_from_storage_into")),
+            new Member("notify", Msg.of("msg.factorynetwork.signatures.notify_player_text_bool"),
+                    Msg.of("msg.factorynetwork.signatures.shows_player_short_message_above_hotbar")));
 
     /** The distributions that {@code strategy} knows. */
     public static final List<String> STRATEGIES = List.of(
@@ -290,10 +283,10 @@ public final class Signatures {
      * shape line at the top level makes any sense.
      */
     public static final List<Signature> TOP_LEVEL = List.of(
-            of("global", "Ein Wert, den alle Dateien sehen.",
+            of("global", Msg.of("msg.factorynetwork.signatures.value_that_all_files_see"),
                     Slot.named(Kind.NEW_NAME, "name"), Slot.literal("="),
                     Slot.of(Kind.EXPR)),
-            of("const", "Ein Wert, der sich nie ändert.",
+            of("const", Msg.of("msg.factorynetwork.signatures.value_that_never_changes"),
                     Slot.named(Kind.NEW_NAME, "name"), Slot.literal("="),
                     Slot.of(Kind.EXPR)));
 
@@ -339,45 +332,33 @@ public final class Signatures {
      */
     public static final List<Member> MEMBERS = List.of(
             new Member("online", "bool",
-                    "Ob das Gerät gerade im Netz hängt."),
+                    Msg.of("msg.factorynetwork.signatures.whether_device_currently_network")),
             new Member("name", "string",
-                    "Der Name, den der Connector im Namensfenster bekommen hat."),
+                    Msg.of("msg.factorynetwork.signatures.name_connector_was_given_name_window")),
             new Member("redstone", "redstone() int, redstone(int)",
-                    "Die Redstone-Stärke, 0 bis 15. Mit Zahl gesetzt, ohne gelesen."),
+                    Msg.of("msg.factorynetwork.signatures.redstone_strength_0_15_set_with")),
             new Member("count", "count(selection) int",
-                    "Wie viel von einer Art in diesem Gerät liegt. Ohne Auswahl alles."),
+                    Msg.of("msg.factorynetwork.signatures.how_much_kind_this_device_everything")),
             new Member("insert", "insert(selection) int",
-                    "Legt aus dem Speicher etwas hinein. Gibt zurück, wie viel ankam — "
-                            + "weniger ist normal."),
+                    Msg.of("msg.factorynetwork.signatures.puts_something_from_storage_returns_how")),
             new Member("items", "items() list",
-                    "Was gerade im Gerät liegt. Leere Fächer fallen weg."),
-            new Member("slots", "slots(nummer) list",
-                    "Bestimmte Fächer — eine Nummer oder ein Bereich wie 1..5. "
-                            + "Auch als Quelle oder Ziel eines move."),
+                    Msg.of("msg.factorynetwork.signatures.what_currently_device_empty_slots_left")),
+            new Member("slots", Msg.of("msg.factorynetwork.signatures.slots_number_list"),
+                    Msg.of("msg.factorynetwork.signatures.certain_slots_number_or_range_such")),
             new Member("energy", "energy() int",
-                    "Wie viel Strom in der Maschine steht, in FE. Ohne Speicher null."),
+                    Msg.of("msg.factorynetwork.signatures.how_much_power_machine_fe_zero")),
             new Member("measure", "measure(name) decimal",
-                    "Ein Wert, den eine andere Mod an der Stelle des Geräts misst, "
-                            + "zum Beispiel measure(\"vis\") mit Thaumaturge."),
+                    Msg.of("msg.factorynetwork.signatures.value_another_mod_measures_at_place")),
             new Member("click", "click() bool",
-                    "Fasst die Maschine an, wie ein Rechtsklick. Gibt zurück, ob er "
-                            + "angekommen ist. Ein Fenster geht dabei nicht auf."),
+                    Msg.of("msg.factorynetwork.signatures.touches_machine_like_right_click_returns")),
             new Member("mine", "mine(), mine(selection) bool",
-                    "Baut den Block vor dem Connector ab. Was er fallen lässt, kommt ins "
-                            + "Netzlager. Braucht das Arbeits-Upgrade, das zugleich das Werkzeug "
-                            + "ist; mit Auswahl nimmt es stattdessen eines aus dem Lager."),
+                    Msg.of("msg.factorynetwork.signatures.breaks_block_front_connector_what_drops")),
             new Member("place", "place(selection) bool",
-                    "Setzt einen Block aus dem Lager vor den Connector, auch Saatgut aufs "
-                            + "Feld. Braucht das Arbeits-Upgrade. Gibt zurück, ob er steht."),
+                    Msg.of("msg.factorynetwork.signatures.places_block_from_storage_front_connector")),
             new Member("use", "use(), use(selection) bool",
-                    "Ein Rechtsklick vor den Connector mit einem Gegenstand aus dem Lager "
-                            + "in der Hand, etwa Knochenmehl. Was danach in der Hand liegt, geht "
-                            + "zurück ins Lager. Braucht das Arbeits-Upgrade."),
+                    Msg.of("msg.factorynetwork.signatures.right_click_front_connector_with_item")),
             new Member("attack", "attack(), attack(selection) int",
-                    "Schlägt jedes Tier und jedes Monster vor dem Connector. Braucht das "
-                            + "Kampf-Upgrade, das zugleich die Waffe ist; mit Auswahl eine aus "
-                            + "dem Lager. Die Beute kommt ins Lager. "
-                            + "Spieler bleiben verschont. Gibt zurück, wie viele getroffen wurden."));
+                    Msg.of("msg.factorynetwork.signatures.hits_every_animal_every_monster_front")));
 
     /**
      * What stands on the network itself: {@code network.power}.
@@ -387,9 +368,9 @@ public final class Signatures {
      * world, one's own supply sits in the controller.
      */
     public static final List<Member> NETWORK_MEMBERS = List.of(
-            new Member("power", "int", "Wie viel Strom im Netz steht, in FE."),
+            new Member("power", "int", Msg.of("msg.factorynetwork.signatures.how_much_power_network_fe")),
             new Member("capacity", "int",
-                    "Wie viel hineinpasst, in FE. Die Bezugsgröße zu power."));
+                    Msg.of("msg.factorynetwork.signatures.how_much_fits_fe_reference_for")));
 
     /**
      * What stands on a list.
@@ -399,17 +380,17 @@ public final class Signatures {
      * entry.
      */
     public static final List<Member> LIST_MEMBERS = List.of(
-            new Member("count", "count() int", "Wie viele Einträge."),
-            new Member("first", "first() any", "Der erste Eintrag, oder nichts."),
-            new Member("sum", "sum() int", "Alle Zahlen aufaddiert."),
+            new Member("count", "count() int", Msg.of("msg.factorynetwork.signatures.how_many_entries")),
+            new Member("first", "first() any", Msg.of("msg.factorynetwork.signatures.first_entry_or_nothing")),
+            new Member("sum", "sum() int", Msg.of("msg.factorynetwork.signatures.all_numbers_added_up")),
             new Member("where", "where(expr) list",
-                    "Behält, wofür der Ausdruck wahr ist. it ist der Eintrag."),
+                    Msg.of("msg.factorynetwork.signatures.keeps_what_expression_true_for_entry")),
             new Member("sort", "sort(expr) list",
-                    "Ordnet nach dem Ausdruck. it ist der Eintrag."),
-            new Member("plus", "plus(any) list", "Dieselbe Liste mit einem mehr."),
+                    Msg.of("msg.factorynetwork.signatures.sorts_by_expression_entry")),
+            new Member("plus", "plus(any) list", Msg.of("msg.factorynetwork.signatures.same_list_with_one_more")),
             new Member("without", "without(any) list",
-                    "Dieselbe Liste ohne jedes Vorkommen davon."),
-            new Member("rest", "rest() list", "Alles außer dem ersten Eintrag."));
+                    Msg.of("msg.factorynetwork.signatures.same_list_without_any_occurrence")),
+            new Member("rest", "rest() list", Msg.of("msg.factorynetwork.signatures.everything_except_first_entry")));
 
     /**
      * What stands on a device group.
@@ -420,10 +401,9 @@ public final class Signatures {
      */
     public static final List<Member> GROUP_MEMBERS = List.of(
             new Member("members", "members() list",
-                    "Die Geräte der Gruppe, in der Reihenfolge ihrer Verteilung."),
+                    Msg.of("msg.factorynetwork.signatures.devices_group_order_they_supplied")),
             new Member("send", "send(selection) int",
-                    "Schickt aus dem Speicher an die Gruppe. Wohin, entscheidet ihre "
-                            + "strategy."));
+                    Msg.of("msg.factorynetwork.signatures.sends_from_storage_group_its_strategy")));
 
     /**
      * What stands on a single entry — {@code it.amount}.
@@ -433,13 +413,13 @@ public final class Signatures {
      * chemicals; it offers all and says in the shape what each applies to.
      */
     public static final List<Member> ENTRY_MEMBERS = List.of(
-            new Member("amount", "amount int", "Die Menge dieses Postens."),
+            new Member("amount", "amount int", Msg.of("msg.factorynetwork.signatures.amount_this_entry")),
             new Member("item", "item item",
-                    "Die Art dieses Postens — nur, wenn er genau eine meint."),
+                    Msg.of("msg.factorynetwork.signatures.kind_this_entry_only_if_means")),
             new Member("fluid", "fluid fluid",
-                    "Die Sorte dieses Postens, bei einer Flüssigkeitsliste."),
+                    Msg.of("msg.factorynetwork.signatures.kind_this_entry_list_fluids")),
             new Member("chemical", "chemical chemical",
-                    "Dieselbe Angabe für Chemikalien. Braucht Mekanism."));
+                    Msg.of("msg.factorynetwork.signatures.same_for_chemicals_needs_mekanism")));
 
     /**
      * The shapes that apply in this kind of block.

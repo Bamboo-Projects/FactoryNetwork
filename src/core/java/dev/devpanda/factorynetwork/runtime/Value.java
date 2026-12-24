@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.runtime;
 
+import dev.devpanda.factorynetwork.lang.Msg;
 import java.util.List;
 
 /**
@@ -42,7 +43,7 @@ public sealed interface Value {
         public Resource {
             if (!kind.type().isInstance(key)) {
                 throw new IllegalArgumentException("Eine Ressource der Art " + kind
-                        + " ist kein " + (key == null ? "nichts" : key.getClass()) + ".");
+                        + " ist kein " + (key == null ? Msg.of("msg.factorynetwork.value.nothing") : key.getClass()) + ".");
             }
         }
 
@@ -268,7 +269,7 @@ public sealed interface Value {
         return switch (this) {
             case Int value -> String.valueOf(value.value());
             case Decimal value -> String.valueOf(value.value());
-            case Bool value -> value.value() ? "wahr" : "falsch";
+            case Bool value -> value.value() ? Msg.of("msg.factorynetwork.value.true") : Msg.of("msg.factorynetwork.value.false");
             case Text value -> value.value();
             case Duration value -> value.ticks() + "t";
             case Request value -> (value.hasAmount() ? value.amount() + " " : "")
@@ -280,12 +281,12 @@ public sealed interface Value {
             case Selection value -> value.keys().size() + " " + value.kind().plural();
             case Device value -> value.name();
             case Group value -> value.name();
-            case DeviceSlots value -> value.device() + " Fach "
-                    + (value.slots().size() == 1 ? value.slots().get(0)
-                            : value.slots().size() + " Stück");
+            case DeviceSlots value -> Msg.of("msg.factorynetwork.value.slot", value.device(),
+                    value.slots().size() == 1 ? value.slots().get(0)
+                            : Msg.of("msg.factorynetwork.value.slots", value.slots().size()));
             case Builtin value -> value.name();
             case ValueList value -> listText(value);
-            case Nothing ignored -> "nichts";
+            case Nothing ignored -> Msg.of("msg.factorynetwork.value.nothing");
         };
     }
 

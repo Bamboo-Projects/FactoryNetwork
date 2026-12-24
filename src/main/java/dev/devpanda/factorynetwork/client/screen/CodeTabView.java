@@ -1,5 +1,6 @@
 package dev.devpanda.factorynetwork.client.screen;
 
+import dev.devpanda.factorynetwork.util.Texts;
 import dev.devpanda.factorynetwork.platform.client.Keys;
 import dev.devpanda.factorynetwork.client.ClientDeployState;
 import dev.devpanda.factorynetwork.client.ClientProjectState;
@@ -131,7 +132,7 @@ public class CodeTabView {
         // The file name only when it is not the open one — otherwise it
         // appears in every message and says nothing.
         String where = first.file().equals(open) ? "" : first.file() + " ";
-        status = where + first.span().line() + ": " + first.message();
+        status = where + first.span().line() + ": " + Texts.show(first.message());
         statusColour = first.isError() ? TerminalScreen.BAD : TerminalScreen.WARN;
     }
 
@@ -261,7 +262,7 @@ public class CodeTabView {
      * there in the first place.
      */
     private void addFile() {
-        String name = project.freeNameLike("datei");
+        String name = project.freeNameLike(Texts.of("msg.factorynetwork.sample.file"));
         project = project.with(name, "");
         ClientProjectState.setDraft(project);
         openFile(name);

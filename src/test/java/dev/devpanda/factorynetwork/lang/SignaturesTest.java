@@ -74,10 +74,10 @@ class SignaturesTest {
     @DisplayName("The shape reads like in the grammar")
     void shapeReadsLikeTheGrammar() {
         Signatures.Signature row = Signatures.find("display", "row");
-        assertEquals("row string|item expr", row.shape());
+        assertEquals("row string|item expr", German.of(row.shape()));
 
         Signatures.Signature rate = Signatures.find("worker", "rate");
-        assertEquals("rate int per duration", rate.shape());
+        assertEquals("rate int per duration", German.of(rate.shape()));
     }
 
     @Test
@@ -85,7 +85,7 @@ class SignaturesTest {
     void everySignatureExplainsItself() {
         for (String block : new String[] {"display", "worker", "group"}) {
             for (Signatures.Signature signature : Signatures.forBlock(block)) {
-                assertTrue(signature.help() != null && !signature.help().isBlank(),
+                assertTrue(German.of(signature.help()) != null && !German.of(signature.help()).isBlank(),
                         () -> block + "." + signature.keyword() + " erklärt sich nicht");
             }
         }
@@ -125,7 +125,7 @@ class SignaturesTest {
     @DisplayName("The shape of move shows the brackets of the grammar")
     void moveShapeShowsItsBrackets() {
         assertEquals("move menge [from quelle] to ziel",
-                Signatures.find("fn", "move").shape());
+                German.of(Signatures.find("fn", "move").shape()));
     }
 
     @Test
@@ -169,9 +169,9 @@ class SignaturesTest {
     @DisplayName("Every member carries its shape")
     void everyMemberCarriesItsShape() {
         for (Signatures.Member member : Signatures.MEMBERS) {
-            assertTrue(!member.shape().isBlank(),
+            assertTrue(!German.of(member.shape()).isBlank(),
                     () -> member.name() + " hat keine Form");
-            assertTrue(!member.help().isBlank(),
+            assertTrue(!German.of(member.help()).isBlank(),
                     () -> member.name() + " hat keine Erklärung");
         }
     }
